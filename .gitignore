@@ -1,0 +1,25 @@
+dist/
+node_modules/
+
+
+# Electron build artifacts
+dist/
+build/
+*.exe
+*.msi
+*.dmg
+*.asar
+*.rar
+*.zip
+*.webp
+
+# Logs
+logs/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# VSCode settings
+.vscode/

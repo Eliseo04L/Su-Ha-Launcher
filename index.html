@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Su-Ha Launcher</title>
+  <style>
+    body, html { margin:0; padding:0; height:100%; overflow:hidden; font-family:'Segoe UI',sans-serif; }
+    #bg-video, #transition-video, #menu-video {
+      position:fixed; right:0; bottom:0; min-width:100%; min-height:100%;
+      object-fit:cover; z-index:-3;
+    }
+    .blur-overlay { position:fixed; top:0; left:0; width:100%; height:100%; backdrop-filter:blur(6px); background-color:rgba(0,0,0,0.4); z-index:-2; }
+    #welcome-screen { position:absolute; top:0; left:0; width:100%; height:100%; display:flex; flex-direction:column; justify-content:center; align-items:center; color:#fff; text-align:center; z-index:10; opacity:1; transition:opacity 1s ease; }
+    #welcome-screen.fade-out { opacity:0; pointer-events:none; }
+    #welcome-screen h1 { font-size:48px; margin-bottom:30px; }
+    #welcome-screen button { padding:15px 40px; font-size:20px; border:none; border-radius:8px; background:#4CAF50; color:white; cursor:pointer; }
+    #welcome-screen button:hover { background:#45a049; }
+    #transition-video { opacity:0; transition:opacity 1s ease; }
+    #transition-video.active { opacity:1; }
+    #menu-video { display:none; }
+    .container { display:none; height:100%; width:100%; color:white; }
+    .sidebar { width:300px; padding:20px; background-color:rgba(0,0,0,0.5); border-right:1px solid rgba(255,255,255,0.1); }
+    .sidebar h2 { font-size:22px; margin-bottom:10px; }
+    .account-list { margin-top:10px; display:flex; flex-direction:column; gap:12px; }
+    .account-item { display:flex; align-items:center; gap:10px; cursor:pointer; }
+    .account-circle { width:24px; height:24px; border-radius:50%; border:2px solid white; transition:background 0.3s ease; }
+    .account-circle.selected { background-color:#4CAF50; }
+    .account-name { flex:1; }
+    .add-account { width:24px; height:24px; border-radius:50%; border:2px dashed white; display:flex; align-items:center; justify-content:center; cursor:pointer; font-weight:bold; }
+    .main-panel { flex:1; padding:20px; position:relative; }
+    .settings-icon { position:absolute; top:20px; right:20px; width:32px; height:32px; cursor:pointer; }
+    .events-box { margin-top:20px; width:300px; background-color:rgba(0,0,0,0.5); border-radius:12px; padding:15px; overflow-y:auto; }
+    .events-box h3 { margin-top:0; font-size:18px; margin-bottom:10px; }
+    .event-item { margin-bottom:8px; font-size:14px; }
+    .start-btn { margin-top:20px; padding:12px 30px; border:none; border-radius:8px; background:#4CAF50; color:white; font-size:18px; cursor:pointer; }
+    #open-config { right: 20px; }
+    #open-news   { right: 120px; }  /* 20 + 32 */
+    #open-skin   { right: 52px; }  /* 20 + 64 */
+    .start-btn:hover { background:#45a049; }
+    #status-box {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      width: 600px;
+      height: 250px;
+      overflow-y: auto;
+      background: rgba(0,0,0,0.6);
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #0f0;
+    }
+    .version-selector, .install-section {
+      margin-top: 40px;
+      background: rgba(0,0,0,0.5);
+      padding: 10px;
+      border-radius: 8px;
+      display: block;
+      color: white;
+    }
+    .version-selector select, .install-section select {
+      background: #222;
+      color: #fff;
+      border: 1px solid #4CAF50;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 14px;
+    }
+
+    /* Modal cuentas */
+    #account-modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.7);
+      justify-content: center;
+      align-items: center;
+      z-index: 20;
+    }
+    #account-modal .modal-content {
+      background:#222; padding:20px; border-radius:8px; width:300px; color:white;
+    }
+    #account-modal input, #account-modal select { width:100%; margin-bottom:10px; padding:5px; }
+    #account-modal button { padding:8px 15px; border:none; border-radius:6px; cursor:pointer; }
+    #save-account { background:#4CAF50; color:white; }
+    #cancel-account { background:#888; color:white; margin-left:10px; }
+
+    /* Modal configuración */
+    #config-modal {
+      display: none;
+      position: fixed;
+      top:0; left:0;
+      width:100%; height:100%;
+      background: rgba(0,0,0,0.7);
+      justify-content:center;
+      align-items:center;
+      z-index:30;
+    }
+    #config-modal .config-content {
+      background:#222; padding:20px; border-radius:8px; width:400px; color:white;
+      transform: translateY(-50px); opacity:0;
+      transition: all 0.4s ease;
+    }
+    #config-modal.show .config-content {
+      transform: translateY(0); opacity:1;
+    }
+
+    .config-btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+    .config-btn.green { background: #4CAF50; color: white; }
+    .config-btn.green:hover { background: #45a049; }
+    .config-btn.gray { background: #888; color: white; }
+    .config-btn.gray:hover { background: #666; }
+
+    #ram-slider { width: 100%; margin-bottom: 10px; }
+    .events-btn {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #4CAF50;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.3s ease;
+  z-index: 50;
+}
+
+.events-btn:hover {
+  background: #45a049;
+}
+#update-modal {
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.7);
+  justify-content: center;
+  align-items: center;
+  z-index: 60;
+}
+#update-modal .update-content {
+  width: 400px;
+  background: #222;
+  border-radius: 8px;
+  padding: 20px;
+  color: white;
+  text-align: center;
+}
+#update-progress {
+  width: 100%;
+  height: 20px;
+}
+
+
+  </style>
+</head>
+<body>
+  <video autoplay muted loop id="bg-video"><source src="tu-video.mp4" type="video/mp4"></video>
+  <div class="blur-overlay"></div>
+
+  <div id="welcome-screen">
+    <h1>Bienvenido a Su-Ha launcher</h1>
+    <button onclick="startLauncher()">Empezar</button>
+  </div>
+
+<video id="transition-video" muted preload="auto" poster="black.png" style="background-color:black; visibility:hidden;">
+  <source src="transicion.mp4" type="video/mp4">
+</video>
+
+
+  <video autoplay muted loop id="menu-video"><source src="fondomenuantorhca.mp4" type="video/mp4"></video>
+
+  <div class="container" id="main-container">
+    <div class="sidebar">
+      <!-- Botón de eventos -->
+<button id="open-events" class="events-btn">Eventos</button>
+
+      <h2>Cuentas</h2>
+      <div class="account-list">
+        <div class="add-account">+</div>
+      </div>
+    </div>
+
+    <div class="main-panel">
+      <img src="config-icon.svg" alt="Configuración" class="settings-icon" id="open-config">
+      <img src="news-icon.svg" alt="Noticias" class="settings-icon" id="open-news">
+<!-- Botón de skin (deshabilitado por defecto, se habilita en render.js si la cuenta es offline) -->
+      <img src="skin-icon.svg" alt="Skin" class="settings-icon" id="open-skin" style="right:70px; opacity:0.3; pointer-events:none;">
+
+
+      <div class="events-box">
+        <h3>Eventos</h3>
+        <div class="event-item"> Bienvenido a Su-Ha launcher</div>
+        <div class="event-item"> Esta es la beta 0.8.0 espero la disfrutes</div>
+        <div class="event-item"> Atte: Administracion</div>
+      </div>
+
+      <div class="install-section">
+        <label for="install-version">Instalar versión:</label>
+        <select id="install-version"></select>
+        <button class="start-btn" onclick="installVersion()">Instalar</button>
+      </div>
+
+      <div class="version-selector">
+        <label for="mc-version">Versión instalada:</label>
+        <select id="mc-version"></select>
+                <button class="start-btn" onclick="launchMinecraft()">Iniciar Minecraft</button>
+      </div>
+
+      <div id="status-box"></div>
+    </div>
+  </div>
+<!-- Modal Skin -->
+<div id="skin-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); justify-content:center; align-items:center; z-index:40;">
+  <div class="skin-card" style="width:360px; background:#121212; border-radius:14px; border:1px solid #1f2f2a; box-shadow:0 0 30px rgba(0,255,140,.12); padding:20px; text-align:center; color:white;">
+    <h2 style="margin:0 0 16px; font-size:16px; color:#eafff6;"> Vista previa de tu skin</h2>
+    <label for="skinUpload" class="upload-label" style="display:block; padding:10px; background:#162822; color:#a8ffdb; border-radius:8px; border:1px solid #1f3b30; cursor:pointer; margin-bottom:16px;">Subir skin (.png)</label>
+    <input type="file" id="skinUpload" accept="image/png" style="display:none;">
+    <div class="canvas-wrapper" style="display:flex; justify-content:center; background:radial-gradient(circle,#0d1412,#0a0f0d); border-radius:10px; border:1px solid #1f3b30; padding:14px;">
+      <canvas id="viewer3d" style="width:300px; height:300px;"></canvas>
+    </div>
+    <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:10px;">
+      <button id="save-skin" class="config-btn green">Guardar</button>
+      <button id="close-skin" class="config-btn gray">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+  <!-- Modal para añadir cuenta -->
+  <div id="account-modal">
+    <div class="modal-content">
+      <h3>Añadir cuenta</h3>
+      <label>Nombre:</label>
+      <input id="account-username" type="text">
+      <label>Tipo:</label>
+      <select id="account-type">
+        <option value="premium">Premium</option>
+        <option value="offline">Offline</option>
+      </select>
+      <button id="save-account">Guardar</button>
+      <button id="cancel-account">Cancelar</button>
+    </div>
+  </div>
+<!-- Modal de actualización -->
+<div id="update-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); justify-content:center; align-items:center; z-index:60;">
+  <div style="width:400px; background:#222; border-radius:8px; padding:20px; color:white; text-align:center;">
+    <h2>Actualización disponible</h2>
+    <p id="update-info">Descargando nueva versión...</p>
+    <progress id="update-progress" value="0" max="100" style="width:100%; height:20px;"></progress>
+    <div style="margin-top:15px;">
+      <button id="close-update" style="background:#888; color:white; border:none; border-radius:6px; padding:8px 16px; cursor:pointer;">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+  <!-- Modal configuración -->
+  <div id="config-modal">
+    <div class="config-content">
+      <h2>Configuración</h2>
+
+      <label>RAM asignada (MB): <span id="ram-value">2048</span></label>
+      <input type="range" id="ram-slider" min="512" max="16384" step="128" value="2048">
+
+      <label>Carpeta .minecraft:</label>
+      <div style="display:flex; gap:10px;">
+      <input type="text" id="mc-folder" style="flex:1;" readonly>
+
+        <button id="browse-folder" class="config-btn"> Buscar</button>
+      </div>
+
+      <h2>Créditos</h2>
+      <p>Este launcher fue desarrollado por LoganOkonner/Eliseo
+        Tambien por el diseñador Spydcha_TA<br>
+        Me pueden seguir en Instagram buscandome como @eliseo.elraro</p>
+
+      <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:10px;">
+        <button id="save-config" class="config-btn green"> Guardar</button>
+        <button id="close-config" class="config-btn gray"> Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+function startLauncher() {
+  const welcome = document.getElementById("welcome-screen");
+  const bgVideo = document.getElementById("bg-video");
+  const transitionVideo = document.getElementById("transition-video");
+
+  // Pausar el video de fondo pero dejarlo visible
+  bgVideo.pause();
+
+  // Esperar a que el transitionVideo tenga datos listos
+  if (transitionVideo.readyState >= 2) {
+    transitionVideo.classList.add("active");
+    welcome.classList.add("fade-out");
+  } else {
+    transitionVideo.addEventListener("loadeddata", () => {
+      transitionVideo.classList.add("active");
+      welcome.classList.add("fade-out");
+    }, { once: true });
+  }
+
+  // Activar video de transición
+  setTimeout(() => {
+    const transitionVideo = document.getElementById("transition-video");
+    transitionVideo.classList.add("active");
+    transitionVideo.currentTime = 0;   // 🔧 empieza desde el inicio
+    transitionVideo.play();
+
+    // Ocultar hasta que tenga frames listos
+    transitionVideo.style.visibility = "hidden";
+    transitionVideo.addEventListener("canplaythrough", () => {
+      transitionVideo.style.visibility = "visible";
+    }, { once: true });
+  }, 500);
+
+  // Cuando termina la transición, mostrar menú principal
+  document.getElementById("transition-video").onended = () => {
+    const transitionVideo = document.getElementById("transition-video");
+    transitionVideo.classList.remove("active");
+
+    welcome.style.display = "none";
+    document.getElementById("main-container").style.display = "flex";
+
+    const menuVideo = document.getElementById("menu-video");
+    menuVideo.style.display = "block";
+    menuVideo.play();
+  };
+}
+
+
+  // Cuando termina la transición, mostrar menú principal
+  document.getElementById("transition-video").onended = () => {
+    const transitionVideo = document.getElementById("transition-video");
+    transitionVideo.classList.remove("active");
+
+    welcome.style.display = "none";
+    document.getElementById("main-container").style.display = "flex";
+
+    const menuVideo = document.getElementById("menu-video");
+    menuVideo.style.display = "block";
+    menuVideo.play();
+  };
+
+
+
+  // 🔧 Lógica para abrir/cerrar el modal de configuración con animación
+  const configBtn = document.getElementById("open-config");
+  const configModal = document.getElementById("config-modal");
+  const closeConfig = document.getElementById("close-config");
+
+  configBtn.addEventListener("click", () => {
+    configModal.style.display = "flex";
+    setTimeout(() => configModal.classList.add("show"), 10);
+  });
+
+  closeConfig.addEventListener("click", () => {
+    configModal.classList.remove("show");
+    setTimeout(() => configModal.style.display = "none", 400);
+  });
+
+  // 🎚️ Slider RAM
+  const ramSlider = document.getElementById("ram-slider");
+  const ramValue = document.getElementById("ram-value");
+  ramSlider.addEventListener("input", () => {
+    ramValue.textContent = ramSlider.value;
+  });
+
+  // 📁 Buscar carpeta
+  document.getElementById("browse-folder").addEventListener("click", async () => {
+    if (window.electronAPI?.selectFolder) {
+      const folder = await window.electronAPI.selectFolder();
+      if (folder) document.getElementById("mc-folder").value = folder;
+    } else if (typeof ipcRenderer !== "undefined") {
+      const folder = await ipcRenderer.invoke("select-folder");
+      if (folder) document.getElementById("mc-folder").value = folder;
+    }
+  });
+
+  //  Guardar configuración
+  document.getElementById("save-config").addEventListener("click", () => {
+    const config = {
+      ram: ramSlider.value,
+      mcFolder: document.getElementById("mc-folder").value
+    };
+    if (typeof ipcRenderer !== "undefined") {
+      ipcRenderer.send("save-config", config);
+    }
+    alert("Configuración guardada ");
+  });
+// Noticias
+    const newsBtn = document.getElementById("open-news");
+    const newsModal = document.getElementById("news-modal");
+    const closeNews = document.getElementById("close-news");
+
+    newsBtn.addEventListener("click", () => {
+      newsModal.style.display = "flex";
+      setTimeout(() => newsModal.classList.add("show"), 10);
+    });
+
+    closeNews.addEventListener("click", () => {
+      newsModal.classList.remove("show");
+      setTimeout(() => newsModal.style.display = "none", 400);
+    });
+
+  </script>
+
+  <!-- Aquí cargamos la lógica desde render.js -->
+   <script src="https://unpkg.com/skinview3d/bundles/skinview3d.bundle.js"></script>
+  <script src="./render.js"></script>
+</body>
+</html>
