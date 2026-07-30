@@ -162,6 +162,234 @@
 }
 
 
+
+.events-header {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  padding: 10px 20px;
+  gap: 20px;
+}
+
+.events-body {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.events-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 30px;
+  justify-content: center;
+  margin-top: 40px;
+}
+
+.event-card {
+  width: 300px;
+  background: rgba(0,0,0,0.6);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: box-shadow 0.3s ease;
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+
+.event-card:hover {
+  box-shadow: 0 0 20px #114ecf;
+  border-color: #114ecf;
+}
+
+.event-card img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+}
+
+.event-card .event-info {
+  padding: 15px;
+}
+
+.event-card .event-info h3 {
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+
+.event-card .event-info p {
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+.event-card .event-info button {
+  padding: 8px 16px;
+  background: #4CAF50;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+
+/* Contenedor de eventos */
+#events-container {
+  position: relative;   /* necesario para que el botón se posicione dentro */
+  width: 100%;
+  height: 100%;
+  background: url("soloparaver.png") center/cover no-repeat;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px;
+  color: white;
+  z-index: 200;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+#events-container.show {
+  display: flex;
+  opacity: 1;
+}
+/* Lista de eventos */
+.events-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 30px;
+  justify-content: center;
+  margin-top: 40px;
+}
+
+/* Tarjeta de evento */
+.event-card {
+  width: 300px;
+  background: rgba(0,0,0,0.6);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+
+/* Efecto hover */
+.event-card:hover {
+  box-shadow: 0 0 20px #114ecf;
+  border-color: #114ecf;
+  transform: translateY(-5px); /* efecto de levantar la tarjeta */
+}
+
+/* Imagen dentro de la tarjeta */
+.event-card img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  border-bottom: 1px solid rgba(255,255,255,0.2);
+}
+
+/* Contenido de la tarjeta */
+.event-card .event-info {
+  padding: 15px;
+}
+
+.event-card .event-info h3 {
+  margin: 0 0 10px;
+  font-size: 20px;
+  color: #fff;
+}
+
+.event-card .event-info p {
+  font-size: 14px;
+  margin-bottom: 10px;
+  color: #ddd;
+}
+
+/* Botón dentro de la tarjeta */
+.event-card .event-info button {
+  padding: 8px 16px;
+  background: #4CAF50;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.event-card .event-info button:hover {
+  background: #45a049;
+  box-shadow: 0 0 10px #00ffcc;
+}
+
+/* Botón de regresar */
+#back-to-main {
+  position: fixed;   /* 🔥 lo saca del flujo flex */
+  bottom: 20px;
+  left: 20px;
+  padding: 10px 20px;
+  background: #4CAF50;
+  color: white;
+  font-size: 16px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+  z-index: 9999;
+}
+#back-to-main:hover {
+  background: #45a049;
+  box-shadow: 0 0 12px #00ffcc;
+}
+#mods-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: none;
+  flex-direction: row;
+  color: white;
+  z-index: 300; /* más alto que el video */
+  background: url("soloparaver.png") center/cover no-repeat; /* 🔥 mismo fondo que eventos */
+}
+/* Modal cuentas (mods) */
+#account-modal-mods {
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.7);
+  justify-content: center;
+  align-items: center;
+  z-index: 20;
+}
+#account-modal-mods .modal-content {
+  background:#222; 
+  padding:20px; 
+  border-radius:8px; 
+  width:300px; 
+  color:white;
+}
+#account-modal-mods input, 
+#account-modal-mods select { 
+  width:100%; 
+  margin-bottom:10px; 
+  padding:5px; 
+}
+#account-modal-mods button { 
+  padding:8px 15px; 
+  border:none; 
+  border-radius:6px; 
+  cursor:pointer; 
+}
+#save-account-mods { 
+  background:#4CAF50; 
+  color:white; 
+}
+#cancel-account-mods { 
+  background:#888; 
+  color:white; 
+  margin-left:10px; 
+}
+
+
   </style>
 </head>
 <body>
@@ -190,6 +418,7 @@
         <div class="add-account">+</div>
       </div>
     </div>
+    
 
     <div class="main-panel">
       <img src="config-icon.svg" alt="Configuración" class="settings-icon" id="open-config">
@@ -253,15 +482,21 @@
   </div>
 <!-- Modal de actualización -->
 <div id="update-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); justify-content:center; align-items:center; z-index:60;">
-  <div style="width:400px; background:#222; border-radius:8px; padding:20px; color:white; text-align:center;">
+  <div class="update-content" style="width:400px; background:#222; border-radius:8px; padding:20px; color:white; text-align:center;">
     <h2>Actualización disponible</h2>
-    <p id="update-info">Descargando nueva versión...</p>
-    <progress id="update-progress" value="0" max="100" style="width:100%; height:20px;"></progress>
+    <p id="update-info">Esperando confirmación del usuario...</p>
+    <progress id="update-progress" value="0" max="100" style="width:100%; height:20px; display:none;"></progress>
     <div style="margin-top:15px;">
-      <button id="close-update" style="background:#888; color:white; border:none; border-radius:6px; padding:8px 16px; cursor:pointer;">Cerrar</button>
+      <!-- Botón de reinicio (oculto al inicio, aparece solo al terminar la descarga) -->
+      <button id="restart-update" 
+              style="display:none; background:#4CAF50; color:white; border:none; border-radius:6px; padding:8px 16px; cursor:not-allowed; opacity:0.5;" 
+              disabled>
+        Reiniciar Launcher
+      </button>
     </div>
   </div>
 </div>
+
 
   <!-- Modal configuración -->
   <div id="config-modal">
@@ -289,6 +524,79 @@
       </div>
     </div>
   </div>
+<!-- Sección de eventos -->
+<div id="events-container" style="display:none;">
+  <div class="events-header">
+    <img src="config-icon.svg" id="open-config" class="settings-icon">
+    <img src="news-icon.svg" id="open-news" class="settings-icon">
+  </div>
+
+  <div class="events-body">
+    <!-- Lista de eventos -->
+    <div id="events-list" class="events-list"></div>
+
+    <!-- Mensaje cuando no hay eventos -->
+    <h1 id="no-events" class="events-title">
+      No hay eventos disponibles por el momento
+    </h1>
+  </div>
+
+  <!-- Botón de regresar abajo a la izquierda -->
+  <button id="back-to-main">Regresar</button>
+</div>
+
+<!-- 🔥 Sección de mods/Forge (fuera del events-container) -->
+<div id="mods-container" style="display:none;">
+  <div class="sidebar">
+    <h2>Cuentas</h2>
+    <div class="account-list">
+      <!-- Aquí se cargan las cuentas registradas -->
+      <div class="add-account">+</div>
+      
+    </div>
+  </div>
+
+  <div class="main-panel">
+    <!-- Nombre del evento -->
+    <h2 id="mods-event-title">Nombre del evento</h2>
+<!-- Modal de cuentas SOLO para mods -->
+<div id="account-modal-mods">
+  <div class="modal-content">
+    <h3>Añadir cuenta</h3>
+    <label>Nombre:</label>
+    <input id="account-username-mods" type="text">
+    <label>Tipo:</label>
+    <select id="account-type-mods">
+      <option value="premium">Premium</option>
+      <option value="offline">Offline</option>
+    </select>
+    <button id="save-account-mods">Guardar</button>
+    <button id="cancel-account-mods">Cancelar</button>
+  </div>
+</div>
+
+
+
+    <!-- Botón para instalar mods -->
+    <div class="install-section">
+      <label>Mods del evento:</label>
+      <button id="install-mods" class="start-btn">Instalar Mods</button>
+    </div>
+
+    <!-- Botón para instalar Forge -->
+    <div class="install-section">
+      <label>Instalador Forge:</label>
+      <button id="install-forge" class="start-btn">Instalar Forge</button>
+    </div>
+
+    <!-- Botón para regresar -->
+    <button id="back-to-events" class="start-btn">Regresar a eventos</button>
+  </div>
+  <div class="install-section">
+  <button id="play-btn" class="start-btn" disabled>Jugar Evento</button>
+</div>
+
+</div>
 
 <script>
 function startLauncher() {
@@ -314,7 +622,7 @@ function startLauncher() {
   setTimeout(() => {
     const transitionVideo = document.getElementById("transition-video");
     transitionVideo.classList.add("active");
-    transitionVideo.currentTime = 0;   // 🔧 empieza desde el inicio
+    transitionVideo.currentTime = 0;   //  empieza desde el inicio
     transitionVideo.play();
 
     // Ocultar hasta que tenga frames listos
@@ -354,7 +662,7 @@ function startLauncher() {
 
 
 
-  // 🔧 Lógica para abrir/cerrar el modal de configuración con animación
+  //  Lógica para abrir/cerrar el modal de configuración con animación
   const configBtn = document.getElementById("open-config");
   const configModal = document.getElementById("config-modal");
   const closeConfig = document.getElementById("close-config");
@@ -369,14 +677,14 @@ function startLauncher() {
     setTimeout(() => configModal.style.display = "none", 400);
   });
 
-  // 🎚️ Slider RAM
+  //  Slider RAM
   const ramSlider = document.getElementById("ram-slider");
   const ramValue = document.getElementById("ram-value");
   ramSlider.addEventListener("input", () => {
     ramValue.textContent = ramSlider.value;
   });
 
-  // 📁 Buscar carpeta
+  //  Buscar carpeta
   document.getElementById("browse-folder").addEventListener("click", async () => {
     if (window.electronAPI?.selectFolder) {
       const folder = await window.electronAPI.selectFolder();
@@ -415,7 +723,7 @@ function startLauncher() {
 
   </script>
 
-  <!-- Aquí cargamos la lógica desde render.js -->
+  <!--  cargamos la lógica desde render.js -->
    <script src="https://unpkg.com/skinview3d/bundles/skinview3d.bundle.js"></script>
   <script src="./render.js"></script>
 </body>

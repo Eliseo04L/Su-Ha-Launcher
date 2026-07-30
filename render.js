@@ -27,14 +27,14 @@ window.addEventListener("DOMContentLoaded", async () => {
       ipcRenderer.send("save-config", { ram, mcFolder });
     });
   }
-// 🔹 Listener de noticias
-const newsBtn = document.getElementById("open-news");
-if (newsBtn) {
-  newsBtn.addEventListener("click", () => {
-    shell.openExternal("https://sites.google.com/view/su-ha-client/actualizaciones");
-  });
-}
 
+  // Listener de noticias
+  const newsBtn = document.getElementById("open-news");
+  if (newsBtn) {
+    newsBtn.addEventListener("click", () => {
+      shell.openExternal("https://sites.google.com/view/su-ha-client/actualizaciones");
+    });
+  }
 
   // Cargar versiones instaladas
   const versions = await ipcRenderer.invoke("get-versions");
@@ -64,10 +64,23 @@ if (newsBtn) {
   const accounts = await ipcRenderer.invoke("get-accounts");
   accounts.forEach(acc => addAccountToUI(acc));
 
-  // Botón "+"
-  document.querySelector(".add-account").addEventListener("click", () => {
-    document.getElementById("account-modal").style.display = "flex";
-  });
+// Delegación de eventos para cualquier botón "+"
+document.addEventListener("click", e => {
+  const addBtn = e.target.closest(".add-account");
+  if (addBtn) {
+    // Si el botón está dentro del main-container → abre modal normal
+    if (addBtn.closest("#main-container")) {
+      document.getElementById("account-modal").style.display = "flex";
+    }
+    // Si el botón está dentro del mods-container → abre modal mods
+    else if (addBtn.closest("#mods-container")) {
+      document.getElementById("account-modal-mods").style.display = "flex";
+    }
+  }
+});
+
+
+
 
   // Guardar cuenta (premium u offline)
   document.getElementById("save-account").addEventListener("click", async () => {
@@ -78,9 +91,7 @@ if (newsBtn) {
     if (!username && type === "offline") return;
 
     if (type === "premium") {
-      // Dispara el flujo antiguo que abre la ventana de login
       ipcRenderer.send("open-login-window");
-
       const line = document.createElement("div");
       line.textContent = `Abriendo ventana de login Microsoft...`;
       statusBox.appendChild(line);
@@ -89,7 +100,7 @@ if (newsBtn) {
 
     if (type === "offline") {
       const newAccount = { username, type: "offline" };
-      ipcRenderer.send("add-account", newAccount);1
+      ipcRenderer.send("add-account", newAccount);
       addAccountToUI(newAccount);
 
       const line = document.createElement("div");
@@ -115,10 +126,9 @@ if (newsBtn) {
   const closeSkinBtn = document.getElementById("close-skin");
 
   skinBtn.addEventListener("click", () => {
-    if (!selectedOfflineUser) return; // Solo funciona si hay cuenta offline seleccionada
+    if (!selectedOfflineUser) return;
     skinModal.style.display = "flex";
 
-    // Inicializar visor 3D
     const skinViewer = new skinview3d.SkinViewer({
       canvas: document.getElementById("viewer3d"),
       width: 300,
@@ -129,7 +139,6 @@ if (newsBtn) {
     skinViewer.animation = new skinview3d.WalkingAnimation();
     skinViewer.animation.speed = 1;
 
-    // Cargar skin al subir archivo
     document.getElementById("skinUpload").addEventListener("change", e => {
       const f = e.target.files[0];
       if (!f) return;
@@ -139,7 +148,6 @@ if (newsBtn) {
     }, { once: true });
   });
 
-  // Guardar skin
   saveSkinBtn.addEventListener("click", () => {
     const file = document.getElementById("skinUpload").files[0];
     if (!file || !selectedOfflineUser) return;
@@ -147,36 +155,39 @@ if (newsBtn) {
     skinModal.style.display = "none";
   });
 
-  // Cerrar modal
   closeSkinBtn.addEventListener("click", () => {
     skinModal.style.display = "none";
   });
 });
 
-// 🔹 Añadir cuenta a la UI
+// Añadir cuenta a la UI
 function addAccountToUI(acc) {
-  const list = document.querySelector(".account-list");
-  const newItem = document.createElement("div");
-  newItem.classList.add("account-item");
-  newItem.dataset.username = acc.username;
-  newItem.dataset.premium = (acc.type === "premium");
-  newItem.innerHTML = `<div class="account-circle"></div><div class="account-name">${acc.username} (${acc.type})</div>`;
-  list.insertBefore(newItem, document.querySelector(".add-account"));
+  document.querySelectorAll(".account-list").forEach(list => {
+    const newItem = document.createElement("div");
+    newItem.classList.add("account-item");
+    newItem.dataset.username = acc.username;
+    newItem.dataset.premium = (acc.type === "premium");
+    newItem.innerHTML = `
+      <div class="account-circle"></div>
+      <div class="account-name">${acc.username} (${acc.type})</div>
+    `;
+    list.insertBefore(newItem, list.querySelector(".add-account"));
 
-  newItem.addEventListener("click", () => {
-    document.querySelectorAll(".account-circle").forEach(c => c.classList.remove("selected"));
-    newItem.querySelector(".account-circle").classList.add("selected");
+    newItem.addEventListener("click", () => {
+      document.querySelectorAll(".account-circle").forEach(c => c.classList.remove("selected"));
+      newItem.querySelector(".account-circle").classList.add("selected");
 
-    // Habilitar botón de skin solo si es offline
-    const skinBtn = document.getElementById("open-skin");
-    const isOffline = acc.type === "offline";
-    selectedOfflineUser = isOffline ? acc.username : null;
-    skinBtn.style.opacity = isOffline ? "1" : "0.3";
-    skinBtn.style.pointerEvents = isOffline ? "auto" : "none";
+      const skinBtn = document.getElementById("open-skin");
+      const isOffline = acc.type === "offline";
+      selectedOfflineUser = isOffline ? acc.username : null;
+      skinBtn.style.opacity = isOffline ? "1" : "0.3";
+      skinBtn.style.pointerEvents = isOffline ? "auto" : "none";
+    });
   });
 }
 
-// 🎮 Botón para iniciar Minecraft
+
+// Botón para iniciar Minecraft
 function launchMinecraft() {
   const selected = document.querySelector(".account-circle.selected");
   if (!selected) {
@@ -197,7 +208,7 @@ function installVersion() {
   ipcRenderer.send("install-version", versionId);
 }
 
-// Mostrar mensajes de estado enviados desde main.js
+// Mostrar mensajes de estado
 ipcRenderer.on("game-status", (event, message) => {
   const statusBox = document.getElementById("status-box");
   const line = document.createElement("div");
@@ -206,35 +217,39 @@ ipcRenderer.on("game-status", (event, message) => {
   statusBox.scrollTop = statusBox.scrollHeight;
 });
 
-// Si el main pide login nuevo (token caducado)
+// Login requerido (cuando el token expiró más de 24h o no se pudo refrescar)
 ipcRenderer.on("require-login", () => {
-  ipcRenderer.send("open-login-window");
-
   const statusBox = document.getElementById("status-box");
   const line = document.createElement("div");
-  line.textContent = ` Token caducado, abre login Microsoft`;
+  line.textContent = "Tu sesión premium expiró. Debes iniciar nuevamente con Microsoft.";
   statusBox.appendChild(line);
   statusBox.scrollTop = statusBox.scrollHeight;
+
+  // Abre la ventana de login de Microsoft
+  ipcRenderer.send("open-login-window");
 });
 
-// Refrescar lista de cuentas cuando main.js avisa
+
+// Refrescar cuentas
 ipcRenderer.on("accounts-updated", async () => {
-  const list = document.querySelector(".account-list");
-  list.querySelectorAll(".account-item").forEach(item => item.remove());
-  const accounts = await ipcRenderer.invoke("get-accounts");
-  accounts.forEach(acc => addAccountToUI(acc));
+  document.querySelectorAll(".account-list").forEach(list => {
+    list.querySelectorAll(".account-item").forEach(item => item.remove());
+  });
+const accounts = await ipcRenderer.invoke("get-accounts");
+accounts.forEach(acc => addAccountToUI(acc));
+
 });
 
-// Refrescar lista de versiones instaladas cuando main.js avisa
+
+// Refrescar versiones
 ipcRenderer.on("version-installed", async (event, versionId) => {
   const versionSelect = document.getElementById("mc-version");
   const versions = await ipcRenderer.invoke("get-versions");
-
   versionSelect.innerHTML = "";
   if (versions.length === 0) {
     versionSelect.innerHTML = "<option>No hay versiones instaladas</option>";
   } else {
-        versions.forEach(v => {
+    versions.forEach(v => {
       const opt = document.createElement("option");
       opt.value = v;
       opt.textContent = v;
@@ -249,21 +264,43 @@ ipcRenderer.on("version-installed", async (event, versionId) => {
   statusBox.appendChild(line);
   statusBox.scrollTop = statusBox.scrollHeight;
 });
-// 🔄 Eventos de actualización enviados desde main.js
-ipcRenderer.on("update-available", (e, info) => {
-  const statusBox = document.getElementById("status-box");
-  const line = document.createElement("div");
-  line.textContent = ` Nueva versión disponible: ${info.version}`;
-  statusBox.appendChild(line);
-  statusBox.scrollTop = statusBox.scrollHeight;
 
-  // Mostrar modal de actualización
+//  Eventos de actualización enviados desde main.js
+ipcRenderer.on("update-available", (e, info) => {
   const modal = document.getElementById("update-modal");
   const infoText = document.getElementById("update-info");
-  if (modal && infoText) {
-    infoText.textContent = `Descargando versión ${info.version}...`;
-    modal.style.display = "flex";
-  }
+  const progressBar = document.getElementById("update-progress");
+
+  // Mensaje inicial
+  infoText.textContent = `Nueva versión ${info.version} disponible. ¿Deseas actualizar?`;
+  progressBar.style.display = "none";
+
+  // Crear botones Sí / No dinámicamente
+  const confirmBtn = document.createElement("button");
+  confirmBtn.textContent = "Sí, actualizar";
+  confirmBtn.className = "config-btn green";
+  confirmBtn.onclick = () => {
+    ipcRenderer.send("confirm-update"); //  avisa al main.js
+    infoText.textContent = "Actualización en progreso...";
+    progressBar.style.display = "block";
+    confirmBtn.remove();
+    cancelBtn.remove();
+  };
+
+  const cancelBtn = document.createElement("button");
+  cancelBtn.textContent = "No";
+  cancelBtn.className = "config-btn gray";
+  cancelBtn.onclick = () => {
+    modal.style.display = "none";
+    document.body.classList.remove("modal-open");
+  };
+
+  const content = modal.querySelector(".update-content");
+  content.appendChild(confirmBtn);
+  content.appendChild(cancelBtn);
+
+  modal.style.display = "flex";
+  document.body.classList.add("modal-open"); // bloquea interacción con el resto
 });
 
 ipcRenderer.on("download-progress", (e, p) => {
@@ -272,36 +309,200 @@ ipcRenderer.on("download-progress", (e, p) => {
     progressBar.value = p.percent.toFixed(2);
   }
 
-  const statusBox = document.getElementById("status-box");
-  const line = document.createElement("div");
-  line.textContent = `⬇️ Descargando actualización: ${p.percent.toFixed(2)}%`;
-  statusBox.appendChild(line);
-  statusBox.scrollTop = statusBox.scrollHeight;
+  const infoText = document.getElementById("update-info");
+  if (infoText) {
+    infoText.textContent = `Descargando actualización: ${p.percent.toFixed(2)}%`;
+  }
+});
+ipcRenderer.on("update-downloaded", () => {
+  const infoText = document.getElementById("update-info");
+  infoText.textContent = "Actualización descargada. Reinicia el launcher para aplicar cambios.";
+
+  const restartBtn = document.getElementById("restart-update");
+  restartBtn.style.display = "inline-block"; //  ahora sí aparece
+  restartBtn.style.cursor = "pointer";
+  restartBtn.style.opacity = "1";
+  restartBtn.disabled = false;
+  restartBtn.onclick = () => {
+    ipcRenderer.send("restart-app");
+  };
 });
 
-ipcRenderer.on("update-downloaded", () => {
-  const statusBox = document.getElementById("status-box");
-  const line = document.createElement("div");
-  line.textContent = " Actualización descargada. Reiniciando...";
-  statusBox.appendChild(line);
-  statusBox.scrollTop = statusBox.scrollHeight;
+// Abrir sección de eventos
+document.getElementById("open-events").addEventListener("click", () => {
+  const mainContainer = document.getElementById("main-container");
+  const menuVideo = document.getElementById("menu-video");
+  const eventsContainer = document.getElementById("events-container");
 
-  // Cerrar modal automáticamente
-  const modal = document.getElementById("update-modal");
-  if (modal) {
-    modal.style.display = "none";
+  // Ocultar menú y video
+  mainContainer.style.display = "none";
+  menuVideo.style.display = "none";
+
+  // Mostrar contenedor de eventos
+  eventsContainer.style.display = "flex";
+  setTimeout(() => eventsContainer.classList.add("show"), 10);
+
+  // Cargar eventos desde JSON
+  cargarEventos();
+});
+
+// 🔥 URL fija del eventos.json en Dropbox
+async function cargarEventos() {
+  const eventsList = document.getElementById("events-list");
+  const noEvents = document.getElementById("no-events");
+
+  try {
+    const eventos = await ipcRenderer.invoke("get-eventos"); // 🔥 pide al main.js
+
+    eventsList.innerHTML = "";
+
+    if (!eventos || eventos.length === 0) {
+      noEvents.style.display = "block";
+    } else {
+      noEvents.style.display = "none";
+      eventos.forEach(ev => {
+        const card = document.createElement("div");
+        card.className = "event-card";
+        card.innerHTML = `
+          <img src="${ev.imagen}" alt="${ev.nombre}">
+          <div class="event-info">
+            <h3>${ev.nombre}</h3>
+            <p>${ev.descripcion}</p>
+            <button onclick="iniciarEvento('${ev.id}')">Jugar</button>
+          </div>
+        `;
+        eventsList.appendChild(card);
+      });
+    }
+  } catch (error) {
+    console.error("Error cargando eventos:", error);
+    noEvents.style.display = "block";
+  }
+}
+
+
+// 🔄 Refrescar automáticamente cada 60 segundos
+setInterval(cargarEventos, 60000);
+
+
+async function iniciarEvento(eventoId) {
+  const eventsContainer = document.getElementById("events-container");
+  const modsContainer = document.getElementById("mods-container");
+  const modsEventTitle = document.getElementById("mods-event-title");
+  const installModsBtn = document.getElementById("install-mods");
+  const installForgeBtn = document.getElementById("install-forge");
+  const statusBox = document.getElementById("status-box");
+
+  // Ocultar eventos y mostrar mods
+  eventsContainer.style.display = "none";
+  modsContainer.style.display = "flex";
+
+  // 🔄 Abrir modal de cuentas específico de mods
+  modsContainer.querySelectorAll(".add-account").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.getElementById("account-modal-mods").style.display = "flex";
+    });
+  });
+// Guardar cuenta en mods
+document.getElementById("save-account-mods").addEventListener("click", async () => {
+  const username = document.getElementById("account-username-mods").value.trim();
+  const type = document.getElementById("account-type-mods").value;
+
+  if (!username && type === "offline") return;
+
+  if (type === "premium") {
+    ipcRenderer.send("open-login-window");
+  }
+
+  if (type === "offline") {
+    const newAccount = { username, type: "offline" };
+    ipcRenderer.send("add-account", newAccount);
+    addAccountToUI(newAccount);
+  }
+
+  document.getElementById("account-modal-mods").style.display = "none";
+  document.getElementById("account-username-mods").value = "";
+});
+
+// Cancelar modal en mods
+document.getElementById("cancel-account-mods").addEventListener("click", () => {
+  document.getElementById("account-modal-mods").style.display = "none";
+  document.getElementById("account-username-mods").value = "";
+});
+
+
+  try {
+    const eventos = await ipcRenderer.invoke("get-eventos");
+    const evento = eventos.find(e => e.id === eventoId);
+
+    // Mostrar nombre del evento
+    modsEventTitle.textContent = evento.nombre;
+
+    // Botón para instalar mods
+installModsBtn.onclick = async () => {
+  ipcRenderer.send("install-mods", { eventName: evento.id, modsZipUrl: evento.modsZip });
+};
+
+installForgeBtn.onclick = async () => {
+  ipcRenderer.send("install-forge", { eventName: evento.id, forgeUrl: evento.forgeUrl });
+};
+
+// Verificar mods después de instalación
+ipcRenderer.on("mods-installed", async () => {
+  const result = await ipcRenderer.invoke("verify-mods", { eventName: evento.id, modsJsonUrl: evento.modsJson });
+  if (result.missing.length === 0) {
+    document.getElementById("play-btn").disabled = false;
   }
 });
 
-// Botón de cerrar modal manualmente
-const closeUpdateBtn = document.getElementById("close-update");
-if (closeUpdateBtn) {
-  closeUpdateBtn.addEventListener("click", () => {
-    const modal = document.getElementById("update-modal");
-    if (modal) modal.style.display = "none";
-  });
+
+  } catch (error) {
+    console.error("Error cargando datos del evento:", error);
+    modsEventTitle.textContent = "Error al cargar evento";
+  }
+
+  function logStatus(msg) {
+    const p = document.createElement("p");
+    p.textContent = msg;
+    statusBox.appendChild(p);
+    statusBox.scrollTop = statusBox.scrollHeight;
+  }
+
+  async function fakeInstall(successMsg) {
+    return new Promise(resolve => {
+      setTimeout(() => {
+        logStatus(successMsg);
+        resolve();
+      }, 2000);
+    });
+  }
 }
 
-// Exponemos funciones al HTML
+
+// Botón para regresar de eventos al menú principal
+document.getElementById("back-to-main").addEventListener("click", () => {
+  const eventsContainer = document.getElementById("events-container");
+  const eventsList = document.getElementById("events-list");
+
+  eventsContainer.classList.remove("show");
+  setTimeout(() => {
+    eventsContainer.style.display = "none";
+    eventsList.innerHTML = "";
+
+    document.getElementById("main-container").style.display = "flex";
+    document.getElementById("menu-video").style.display = "block";
+  }, 400);
+});
+document.getElementById("account-modal-mods").style.display = "none";
+document.getElementById("back-to-events").addEventListener("click", () => {
+  const modsContainer = document.getElementById("mods-container");
+  const eventsContainer = document.getElementById("events-container");
+
+  modsContainer.style.display = "none";
+  eventsContainer.style.display = "flex";
+});
+
+
+// Exponer funciones al HTML
 window.installVersion = installVersion;
 window.launchMinecraft = launchMinecraft;

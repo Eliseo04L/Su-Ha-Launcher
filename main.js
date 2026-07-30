@@ -143,7 +143,7 @@ async function downloadJava21() {
   });
 }
 
-// 🔹 Guardar / cargar cuentas
+//  Guardar / cargar cuentas
 function saveAccounts(accounts) {
   fs.writeFileSync(accountsPath, JSON.stringify(accounts, null, 2));
 }
@@ -154,7 +154,7 @@ function loadAccounts() {
   return [];
 }
 
-// 🔹 Guardar / cargar configuración
+//  Guardar / cargar configuración
 function saveConfig(config) {
   fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
 }
@@ -194,19 +194,14 @@ function createWindow() {
 app.whenReady().then(() => {
   createWindow();
 
-  // Registrar listeners del updater
-  registerAutoUpdateEvents();
-
-  // Evita intentar actualizar en desarrollo
   if (app.isPackaged) {
-    // Descarga y notifica automáticamente
-    autoUpdater.autoDownload = true;        // descarga automática
-    autoUpdater.allowPrerelease = false;    // solo releases estables (ajústalo si usas pre-releases)
+    // Configuración del autoUpdater
+    autoUpdater.autoDownload = false;   // No descargar automáticamente
+    autoUpdater.allowPrerelease = false;
 
-    // Verificar actualizaciones (GitHub Releases)
-    autoUpdater.checkForUpdatesAndNotify();
+    // Solo consulta si hay actualizaciones disponibles
+    autoUpdater.checkForUpdates();
 
-    // Mensaje de estado inicial
     if (mainWindow) {
       mainWindow.webContents.send("game-status", "Buscando actualizaciones...");
     }
@@ -217,44 +212,59 @@ app.whenReady().then(() => {
   }
 });
 
+// Cuando hay una actualización disponible
+autoUpdater.on("update-available", (info) => {
+  if (mainWindow) {
+    mainWindow.webContents.send("update-available", info);
+  }
+});
 
-  // No disponible: opcional, informa en UI
-  autoUpdater.on("update-not-available", () => {
-    if (mainWindow) {
-      mainWindow.webContents.send("game-status", "No hay actualizaciones disponibles");
-    }
-  });
+// Cuando no hay actualizaciones
+autoUpdater.on("update-not-available", () => {
+  if (mainWindow) {
+    mainWindow.webContents.send("game-status", "No hay actualizaciones disponibles");
+  }
+});
 
-  // Progreso de descarga: envia porcentaje al render
-  autoUpdater.on("download-progress", progress => {
-    if (mainWindow) {
-      mainWindow.webContents.send("download-progress", {
-        percent: progress.percent,
-        transferred: progress.transferred,
-        total: progress.total,
-        bytesPerSecond: progress.bytesPerSecond
-      });
-    }
-  });
+// Progreso de descarga
+autoUpdater.on("download-progress", (progress) => {
+  if (mainWindow) {
+    mainWindow.webContents.send("download-progress", {
+      percent: progress.percent,
+      transferred: progress.transferred,
+      total: progress.total,
+      bytesPerSecond: progress.bytesPerSecond
+    });
+  }
+});
 
-  // Descargada: aplicar y reiniciar
-  autoUpdater.on("update-downloaded", () => {
-    if (mainWindow) {
-      mainWindow.webContents.send("update-downloaded");
-    }
-    // Aplica y reinicia el launcher
-    autoUpdater.quitAndInstall();
-  });
+// Cuando la descarga termina
+autoUpdater.on("update-downloaded", () => {
+  if (mainWindow) {
+    mainWindow.webContents.send("update-downloaded");
+  }
+  // llamamos quitAndInstall aquí, el reinicio lo hace el botón en el modal
+});
 
-  // Errores: muestra en status-box
-  autoUpdater.on("error", err => {
-    if (mainWindow) {
-      mainWindow.webContents.send("game-status", `Error de actualización: ${err.message}`);
-    }
-  });
+// Errores
+autoUpdater.on("error", (err) => {
+  if (mainWindow) {
+    mainWindow.webContents.send("game-status", `Error de actualización: ${err.message}`);
+  }
+});
 
+//  Canal IPC para confirmar actualización desde el renderer
+ipcMain.on("confirm-update", () => {
+  autoUpdater.downloadUpdate(); // empieza descarga solo si el usuario acepta
+});
 
-// 🔹 Manejo de cuentas
+//  Canal IPC para reiniciar el launcher después de la descarga
+ipcMain.on("restart-app", () => {
+  autoUpdater.quitAndInstall();
+});
+
+ipcMain.on("restart-app", () => { autoUpdater.quitAndInstall(); });
+//  Manejo de cuentas
 ipcMain.handle("get-accounts", async () => loadAccounts());
 ipcMain.on("add-account", (event, account) => {
   if (account.type === "premium" && account.authData) {
@@ -269,7 +279,7 @@ ipcMain.on("add-account", (event, account) => {
     accounts.push({
       username: account.username,
       type: account.type,
-      // 👇 si es offline, guarda también un marcador
+      //  si es offline, guarda también un marcador
       skin: account.skin || null
     });
   } else {
@@ -279,11 +289,11 @@ ipcMain.on("add-account", (event, account) => {
 
   saveAccounts(accounts);
 
-  event.sender.send("game-status", `✅ Cuenta ${account.type} ${account.username} añadida/actualizada`);
+  event.sender.send("game-status", ` Cuenta ${account.type} ${account.username} añadida/actualizada`);
   // Notificar al render que refresque lista
 });
 
-// 🔑 Login Microsoft (flujo antiguo que funcionaba)
+//  Login Microsoft (flujo antiguo que funcionaba)
 ipcMain.on("open-login-window", () => {
   const loginWin = new BrowserWindow({
     width: 600,
@@ -374,18 +384,20 @@ ipcMain.on("open-login-window", () => {
         return;
       }
 
-      const authData = {
-        access_token: mcData.access_token,
-        refresh_token: msTokens.refresh_token,
-        name: profile.name,
-        uuid: profile.id,
-        xuid: xstsData.DisplayClaims.xui[0].xid,
-        expires_on: Math.floor(Date.now() / 1000) + msTokens.expires_in
-      };
+const authData = {
+  access_token: mcData.access_token,
+  refresh_token: msTokens.refresh_token,
+  name: profile.name,
+  uuid: profile.id,
+  xuid: xstsData.DisplayClaims.xui[0].xid,
+  expires_on: Math.floor(Date.now() / 1000) + msTokens.expires_in,
+  issued_at: Math.floor(Date.now() / 1000) // <-- NUEVO
+};
+
 
       ipcMain.emit("add-account", { sender: mainWindow.webContents }, { username: profile.name, type: "premium", authData });
 
-      // 👇 Notificar al render que refresque la lista
+      //  Notificar al render que refresque la lista
       mainWindow.webContents.send("accounts-updated");
 
       mainWindow.webContents.send("game-status", ` Login completado para ${profile.name}`);
@@ -396,7 +408,7 @@ ipcMain.on("open-login-window", () => {
 });
 
 
-// 🔹 Obtener versiones instaladas
+//  Obtener versiones instaladas
 ipcMain.handle("get-versions", async () => {
   const cfg = loadConfig();
   const versionsPath = path.join(cfg.mcFolder, "versions");
@@ -404,7 +416,7 @@ ipcMain.handle("get-versions", async () => {
   return fs.readdirSync(versionsPath).filter(f => fs.statSync(path.join(versionsPath, f)).isDirectory());
 });
 
-// 🔹 Obtener versiones instalables
+//  Obtener versiones instalables
 ipcMain.handle("get-installable-versions", async () => {
   return new Promise((resolve, reject) => {
     https.get("https://launchermeta.mojang.com/mc/game/version_manifest.json", res => {
@@ -421,7 +433,7 @@ ipcMain.handle("get-installable-versions", async () => {
   });
 });
 
-// 🔹 Instalar versión
+//  Instalar versión
 ipcMain.on("install-version", async (event, versionId) => {
   const cfg = loadConfig();
   try {
@@ -430,7 +442,7 @@ ipcMain.on("install-version", async (event, versionId) => {
     const versionInfo = manifest.versions.find(v => v.id === versionId);
     if (!versionInfo) throw new Error("Versión no encontrada en manifest");
 
-    event.sender.send("game-status", `📥 Descargando JSON de versión ${versionId}...`);
+    event.sender.send("game-status", ` Descargando JSON de versión ${versionId}...`);
     const versionJson = await fetchJson(versionInfo.url);
 
     const versionDir = path.join(cfg.mcFolder, "versions", versionId);
@@ -473,16 +485,56 @@ async function refreshMicrosoftToken(saved) {
   saved.access_token = msTokens.access_token;
   saved.refresh_token = msTokens.refresh_token;
   saved.expires_on = Math.floor(Date.now() / 1000) + msTokens.expires_in;
+  saved.issued_at = Math.floor(Date.now() / 1000); // <-- NUEVO
 
   // Guardar de nuevo en disco
-  const authFile = path.join(dataDir, `auth_${saved.name}.json`);
+  const authFile = path.join(dataDir, `auth_${saved.username}.json`);
   fs.writeFileSync(authFile, JSON.stringify(saved, null, 2));
+
+  // Validar contra Minecraft
+  const profileRes = await fetch("https://api.minecraftservices.com/minecraft/profile", {
+    headers: { "Authorization": `Bearer ${saved.access_token}` }
+  });
+  if (profileRes.status !== 200) {
+    throw new Error("Token refrescado inválido para Minecraft");
+  }
 
   return saved;
 }
 
-// 🔹 Obtener configuración actual
+
+
+//  Obtener configuración actual
 ipcMain.handle("get-config", async () => loadConfig());
+// Cuando el usuario confirma que quiere actualizar
+ipcMain.on("confirm-update", () => {
+  autoUpdater.downloadUpdate(); // empieza descarga solo si el usuario acepta
+});
+// Handler para seleccionar carpeta
+ipcMain.handle("select-folder", async () => {
+  const result = await dialog.showOpenDialog({
+    properties: ["openDirectory"]
+  });
+
+  if (result.canceled || result.filePaths.length === 0) {
+    return null;
+  }
+
+  return result.filePaths[0];
+});
+
+const eventosUrl = "https://dl.dropboxusercontent.com/scl/fi/lj2kenku37d5au5e7zc1l/eventos.json?rlkey=l7c2hlg4h61ob4yc70ek2vft7&st=ljpaogl4&dl=0";
+
+ipcMain.handle("get-eventos", async () => {
+  try {
+    const res = await fetch(eventosUrl);
+    const data = await res.json();
+    return data;
+  } catch (err) {
+    console.error("Error cargando eventos:", err);
+    return [];
+  }
+});
 
 //  Lanzar cuenta
 ipcMain.on("launch-account", async (event, account) => {
@@ -539,21 +591,35 @@ if (account.type === "premium") {
     return;
   }
 
-  let saved = JSON.parse(fs.readFileSync(authFile));
+let saved = JSON.parse(fs.readFileSync(authFile));
+const now = Math.floor(Date.now() / 1000);
+const maxLifetime = 24 * 60 * 60; // 24 horas
 
-  // 🔄 Verificar expiración
-  if (saved.expires_on && saved.expires_on < Math.floor(Date.now() / 1000)) {
-    event.sender.send("game-status", "🔄 Token vencido, refrescando...");
-    try {
-      saved = await refreshMicrosoftToken(saved);
-      event.sender.send("game-status", "✅ Token refrescado automáticamente");
-    } catch (err) {
-      event.sender.send("game-status", "⚠️ No se pudo refrescar, abre login");
-      mainWindow.webContents.send("require-login");
-      return;
-    }
+// --- Verificación de expiración ---
+if (saved.issued_at && (now - saved.issued_at) > maxLifetime) {
+  event.sender.send("game-status", " Tu sesión premium expiró, inicia nuevamente con Microsoft.");
+  fs.unlinkSync(authFile); // borra el archivo viejo
+  mainWindow.webContents.send("require-login");
+  return; // DETIENE el flujo
+}
+
+// Si el token ya venció pero aún dentro de las 24h → refrescar
+if (saved.expires_on && saved.expires_on < now) {
+  event.sender.send("game-status", " Token vencido, refrescando...");
+  try {
+    saved = await refreshMicrosoftToken(saved);
+    event.sender.send("game-status", " Token refrescado y validado correctamente");
+  } catch (err) {
+    event.sender.send("game-status", " Token inválido, debes iniciar sesión nuevamente.");
+    fs.unlinkSync(authFile); // borra el archivo viejo
+    mainWindow.webContents.send("require-login");
+    return;
   }
+}
 
+
+
+  // Solo si pasó las validaciones anteriores se construye authorization
   authorization = {
     access_token: saved.access_token,
     client_token: saved.client_token || uuidv4(),
@@ -563,6 +629,7 @@ if (account.type === "premium") {
     xuid: saved.xuid || ""
   };
 }
+
 
  else {
       authorization = {
@@ -576,15 +643,15 @@ if (account.type === "premium") {
 
 
 
-    // 🔹 Si es cuenta offline, ejecutar script externo para aplicar skins
+    // (no funcional por el momento) Si es cuenta offline, ejecutar script externo para aplicar skins
     if (account.type === "offline") {
       try {
-        event.sender.send("game-status", "🔄 Preparando skins...");
+        event.sender.send("game-status", " Preparando skins...");
         execSync(`node "${path.join(__dirname, "replaceAllSkins.js")}"`, { stdio: "inherit" });
-        event.sender.send("game-status", "✅ Skins aplicadas, iniciando Minecraft...");
+        event.sender.send("game-status", " Skins aplicadas, iniciando Minecraft...");
       } catch (err) {
-        console.error("❌ Error ejecutando script externo:", err);
-        event.sender.send("game-status", "⚠️ No se pudo aplicar la skin");
+        console.error("Error ejecutando script externo:", err);
+        event.sender.send("game-status", " No se pudo aplicar la skin");
       }
     }
 
@@ -678,3 +745,51 @@ function downloadFile(url, dest) {
     });
   });
 }
+function ensureEventDirs(eventName) {
+  const base = path.join(dataDir, "eventos", eventName);
+  ["mods", "config", "versions"].forEach(d => {
+    const dir = path.join(base, d);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  });
+  return base;
+}
+
+ipcMain.on("install-forge", async (event, { eventName, forgeUrl }) => {
+  const base = ensureEventDirs(eventName);
+  const dest = path.join(base, "versions", "forge-installer.jar");
+  await downloadFile(forgeUrl, dest);
+  event.sender.send("game-status", `Forge descargado en ${dest}`);
+});
+
+ipcMain.on("install-mods", async (event, { eventName, modsZipUrl, configZipUrl }) => {
+  const base = ensureEventDirs(eventName);
+
+  //  Descargar y descomprimir mods.zip
+  const modsZipPath = path.join(base, "mods.zip");
+  await downloadFile(modsZipUrl, modsZipPath);
+  const modsZip = new AdmZip(modsZipPath);
+  modsZip.extractAllTo(path.join(base, "mods"), true);
+  fs.unlinkSync(modsZipPath);
+  event.sender.send("game-status", "Mods instalados correctamente");
+
+  //  Descargar y descomprimir config.zip
+  const configZipPath = path.join(base, "config.zip");
+  await downloadFile(configZipUrl, configZipPath);
+  const configZip = new AdmZip(configZipPath);
+  configZip.extractAllTo(path.join(base, "config"), true);
+  fs.unlinkSync(configZipPath);
+  event.sender.send("game-status", "Config instalada correctamente");
+
+  //  Notificar que ya se puede verificar mods
+  event.sender.send("mods-installed");
+});
+
+
+ipcMain.handle("verify-mods", async (event, { eventName, modsJsonUrl }) => {
+  const base = ensureEventDirs(eventName);
+  const res = await fetch(modsJsonUrl);
+  const { mods } = await res.json();
+  const installed = fs.readdirSync(path.join(base, "mods"));
+  const missing = mods.filter(m => !installed.includes(m));
+  return { missing, installed };
+});

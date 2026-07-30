@@ -1,8 +1,8 @@
 {
   "name": "suha-launcher",
-  "version": "0.8.6",
-  "description": "Launcher hecho por SuHa studios",
-  "author": "Eliseo",
+  "version": "0.8.95",
+  "description": "Launcher hecho por Su-Ha studios",
+  "author": "Su-Ha Studios",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
