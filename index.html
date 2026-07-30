@@ -7,18 +7,18 @@
     body, html { margin:0; padding:0; height:100%; overflow:hidden; font-family:'Segoe UI',sans-serif; }
     #bg-video, #transition-video, #menu-video {
       position:fixed; right:0; bottom:0; min-width:100%; min-height:100%;
-      object-fit:cover; z-index:-3;
+      object-fit:cover; z-index:0; pointer-events:none;
     }
-    .blur-overlay { position:fixed; top:0; left:0; width:100%; height:100%; backdrop-filter:blur(6px); background-color:rgba(0,0,0,0.4); z-index:-2; }
+    .blur-overlay { position:fixed; top:0; left:0; width:100%; height:100%; backdrop-filter:blur(6px); background-color:rgba(0,0,0,0.4); z-index:1; pointer-events:none; }
     #welcome-screen { position:absolute; top:0; left:0; width:100%; height:100%; display:flex; flex-direction:column; justify-content:center; align-items:center; color:#fff; text-align:center; z-index:10; opacity:1; transition:opacity 1s ease; }
     #welcome-screen.fade-out { opacity:0; pointer-events:none; }
     #welcome-screen h1 { font-size:48px; margin-bottom:30px; }
     #welcome-screen button { padding:15px 40px; font-size:20px; border:none; border-radius:8px; background:#4CAF50; color:white; cursor:pointer; }
     #welcome-screen button:hover { background:#45a049; }
-    #transition-video { opacity:0; transition:opacity 1s ease; }
+    #transition-video { opacity:0; transition:opacity 1s ease; z-index:8; }
     #transition-video.active { opacity:1; }
     #menu-video { display:none; }
-    .container { display:none; height:100%; width:100%; color:white; }
+    .container { display:none; height:100%; width:100%; color:white; position:relative; z-index:10; }
     .sidebar { width:300px; padding:20px; background-color:rgba(0,0,0,0.5); border-right:1px solid rgba(255,255,255,0.1); }
     .sidebar h2 { font-size:22px; margin-bottom:10px; }
     .account-list { margin-top:10px; display:flex; flex-direction:column; gap:12px; }
@@ -26,6 +26,31 @@
     .account-circle { width:24px; height:24px; border-radius:50%; border:2px solid white; transition:background 0.3s ease; }
     .account-circle.selected { background-color:#4CAF50; }
     .account-name { flex:1; }
+    .account-actions { position:relative; display:flex; align-items:center; }
+    .account-menu-btn {
+      width:28px; height:28px; border:none; border-radius:6px;
+      background:rgba(255,255,255,0.08); color:#fff; cursor:pointer;
+      display:flex; align-items:center; justify-content:center; font-size:16px;
+      line-height:1; opacity:0; pointer-events:none;
+      transition:opacity 0.2s ease, background 0.2s ease;
+    }
+    .account-item:hover .account-menu-btn,
+    .account-item:focus-within .account-menu-btn { opacity:1; pointer-events:auto; }
+    .account-menu-btn:hover { background:rgba(255,255,255,0.14); }
+    .account-menu {
+      display:none; position:absolute; top:32px; right:0; min-width:150px;
+      background:rgba(20,20,20,0.97); border:1px solid rgba(255,255,255,0.12);
+      border-radius:8px; box-shadow:0 8px 20px rgba(0,0,0,0.45);
+      overflow:hidden; z-index:50;
+    }
+    .account-menu.show { display:block; }
+    .account-menu-action {
+      width:100%; padding:9px 10px; border:none; background:transparent;
+      color:#fff; text-align:left; cursor:pointer; font-size:13px;
+    }
+    .account-menu-action:hover { background:rgba(255,255,255,0.12); }
+    .account-menu-action.delete { color:#ff8f8f; }
+    .account-menu-action.delete:hover { background:rgba(255,80,80,0.18); }
     .add-account { width:24px; height:24px; border-radius:50%; border:2px dashed white; display:flex; align-items:center; justify-content:center; cursor:pointer; font-weight:bold; }
     .main-panel { flex:1; padding:20px; position:relative; }
     .settings-icon { position:absolute; top:20px; right:20px; width:32px; height:32px; cursor:pointer; }
@@ -35,9 +60,10 @@
     .start-btn { margin-top:20px; padding:12px 30px; border:none; border-radius:8px; background:#4CAF50; color:white; font-size:18px; cursor:pointer; }
     #open-config { right: 20px; }
     #open-news   { right: 120px; }  /* 20 + 32 */
+    #open-discord { right: 168px; }
     #open-skin   { right: 52px; }  /* 20 + 64 */
     .start-btn:hover { background:#45a049; }
-    #status-box {
+    #status-box, #status-box-mods {
       position: absolute;
       bottom: 20px;
       right: 20px;
@@ -95,7 +121,7 @@
       background: rgba(0,0,0,0.7);
       justify-content:center;
       align-items:center;
-      z-index:30;
+      z-index:500;
     }
     #config-modal .config-content {
       background:#222; padding:20px; border-radius:8px; width:400px; color:white;
@@ -138,31 +164,6 @@
 .events-btn:hover {
   background: #45a049;
 }
-#update-modal {
-  display: none;
-  position: fixed;
-  top: 0; left: 0;
-  width: 100%; height: 100%;
-  background: rgba(0,0,0,0.7);
-  justify-content: center;
-  align-items: center;
-  z-index: 60;
-}
-#update-modal .update-content {
-  width: 400px;
-  background: #222;
-  border-radius: 8px;
-  padding: 20px;
-  color: white;
-  text-align: center;
-}
-#update-progress {
-  width: 100%;
-  height: 20px;
-}
-
-
-
 .events-header {
   display: flex;
   justify-content: flex-end;
@@ -388,25 +389,1628 @@
   color:white; 
   margin-left:10px; 
 }
+#back-to-events {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  padding: 10px 20px;
+  background: #4CAF50;
+  color: white;
+  font-size: 16px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+  z-index: 9999;
+}
 
+#back-to-events:hover {
+  background: #45a049;
+  box-shadow: 0 0 12px #00ffcc;
+}
 
+/* Modern UI refresh */
+:root {
+  --ui-bg-dark: rgba(8, 13, 20, 0.78);
+  --ui-bg-soft: rgba(17, 25, 36, 0.66);
+  --ui-bg-card: rgba(15, 23, 35, 0.78);
+  --ui-line: rgba(255, 255, 255, 0.12);
+  --ui-line-strong: rgba(112, 219, 255, 0.26);
+  --ui-text: #f5fbff;
+  --ui-text-soft: rgba(231, 243, 251, 0.72);
+  --ui-accent: #44d0b5;
+  --ui-accent-strong: #2ea9df;
+  --ui-shadow: 0 20px 40px rgba(0, 0, 0, 0.32);
+  --ui-glow: 0 0 28px rgba(46, 169, 223, 0.18);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body,
+html {
+  font-family: "Trebuchet MS", "Franklin Gothic Medium", "Segoe UI", sans-serif !important;
+  color: var(--ui-text);
+  background: #02070d;
+}
+
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: -1;
+  filter: blur(8px);
+}
+
+body::before {
+  top: -140px;
+  left: -120px;
+  width: 340px;
+  height: 340px;
+  background: radial-gradient(circle, rgba(68, 208, 181, 0.22), transparent 72%);
+}
+
+body::after {
+  right: -110px;
+  bottom: -140px;
+  width: 360px;
+  height: 360px;
+  background: radial-gradient(circle, rgba(46, 169, 223, 0.22), transparent 74%);
+}
+
+.blur-overlay {
+  backdrop-filter: blur(10px) saturate(120%) !important;
+  background:
+    linear-gradient(145deg, rgba(12, 21, 24, 0.44), rgba(4, 8, 24, 0.521)),
+    radial-gradient(circle at top left, rgba(68, 208, 181, 0.08), transparent 40%),
+    radial-gradient(circle at bottom right, rgba(46, 169, 223, 0.1), transparent 42%) !important;
+}
+
+#welcome-screen {
+  gap: 0;
+  padding: 32px;
+  overflow: hidden;
+}
+
+#welcome-screen h1 {
+  margin: 0;
+  font-size: clamp(38px, 7vw, 72px) !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+}
+
+.welcome-hero {
+  transform: translateY(-48px);
+  animation: welcomeHeroIn 1.15s cubic-bezier(.2,.78,.2,1) both;
+}
+
+.welcome-kicker {
+  display: block;
+  margin-bottom: 12px;
+  color: rgba(214, 255, 243, .78);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .34em;
+  text-transform: uppercase;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, .45);
+}
+
+.startup-center {
+  position: absolute;
+  left: 28px;
+  bottom: 26px;
+  width: min(300px, calc(100% - 56px));
+  padding: 13px 15px 12px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(7, 13, 19, .7), rgba(10, 17, 24, .48));
+  box-shadow: 0 16px 36px rgba(0, 0, 0, .25);
+  backdrop-filter: blur(14px) saturate(125%);
+  text-align: left;
+  animation: startupCenterIn .8s .25s cubic-bezier(.2,.78,.2,1) both;
+}
+
+.startup-center-label {
+  display: block;
+  margin: 0 0 9px 31px;
+  color: rgba(185, 205, 211, .58);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+}
+
+.startup-status-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+}
+
+.startup-spinner {
+  position: relative;
+  flex: 0 0 21px;
+  width: 21px;
+  height: 21px;
+  border: 2px solid rgba(255, 255, 255, .16);
+  border-top-color: #f4fffb;
+  border-right-color: #65e0b5;
+  border-radius: 50%;
+  filter: drop-shadow(0 0 6px rgba(101, 224, 181, .25));
+  animation: startupSpin .8s linear infinite;
+}
+
+.startup-spinner::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 5px rgba(255, 255, 255, .8);
+}
+
+#startup-status-text {
+  color: rgba(241, 249, 247, .92);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .01em;
+  transition: opacity .16s ease, transform .16s ease;
+}
+
+#startup-status-text.is-changing {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.startup-progress {
+  height: 2px;
+  margin: 10px 0 0 31px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .09);
+}
+
+#startup-progress-fill {
+  width: 7%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #4ccba8, #7ee8c4, #d7fff2);
+  box-shadow: 0 0 9px rgba(101, 224, 181, .42);
+  transition: width .5s cubic-bezier(.2,.75,.2,1);
+}
+
+@keyframes startupSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes welcomeHeroIn {
+  from { opacity: 0; transform: translateY(-28px) scale(.985); filter: blur(5px); }
+  to { opacity: 1; transform: translateY(-48px) scale(1); filter: blur(0); }
+}
+
+@keyframes startupCenterIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 620px) {
+  .welcome-hero { transform: translateY(-38px); }
+  .startup-center { left: 20px; bottom: 20px; width: min(290px, calc(100% - 40px)); }
+  @keyframes welcomeHeroIn {
+    from { opacity: 0; transform: translateY(-20px) scale(.985); filter: blur(4px); }
+    to { opacity: 1; transform: translateY(-38px) scale(1); filter: blur(0); }
+  }
+}
+
+#welcome-screen button,
+.start-btn,
+.events-btn,
+#back-to-main,
+#back-to-events,
+.event-card .event-info button,
+.config-btn,
+#save-account,
+#cancel-account,
+#save-account-mods,
+#cancel-account-mods,
+#start-update,
+#dismiss-update,
+#restart-update {
+  border: 1px solid rgb(0, 0, 0) !important;
+  border-radius: 14px !important;
+  background: linear-gradient(135deg, rgb(58, 28, 168), rgba(16, 187, 199, 0.94)) !important;
+  color: #f6fbff !important;
+  box-shadow: 0 14px 30px rgba(66, 39, 165, 0.28), 0 0 20px rgba(46, 169, 223, 0.14) !important;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, opacity 0.22s ease !important;
+}
+
+#welcome-screen button:hover,
+.start-btn:hover,
+.events-btn:hover,
+#back-to-main:hover,
+#back-to-events:hover,
+.event-card .event-info button:hover,
+.config-btn:hover,
+#save-account:hover,
+#cancel-account:hover,
+#save-account-mods:hover,
+#cancel-account-mods:hover,
+#start-update:hover,
+#dismiss-update:hover,
+#restart-update:hover {
+  transform: translateY(-2px);
+  border-color: rgba(218, 247, 255, 0.52) !important;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.34), 0 0 26px rgba(46, 169, 223, 0.24) !important;
+}
+
+.container {
+  gap: 24px;
+  padding: 24px;
+}
+
+.sidebar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 320px !important;
+  padding: 26px 22px 22px !important;
+  border-radius: 28px !important;
+  border: 1px solid var(--ui-line) !important;
+  background: linear-gradient(180deg, rgba(10, 17, 26, 0.78), rgba(11, 20, 31, 0.62)) !important;
+  box-shadow: var(--ui-shadow);
+  backdrop-filter: blur(18px) saturate(125%);
+  overflow: hidden;
+}
+
+.sidebar h2 {
+  margin-bottom: 14px !important;
+  font-size: 24px !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.main-panel {
+  padding: 88px 28px 26px !important;
+  border-radius: 34px !important;
+  border: 1px solid var(--ui-line) !important;
+  background: linear-gradient(180deg, rgba(9, 15, 24, 0.68), rgba(13, 22, 33, 0.54)) !important;
+  box-shadow: var(--ui-shadow);
+  backdrop-filter: blur(18px) saturate(125%);
+  overflow: hidden;
+}
+
+.sidebar::before,
+.main-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 22%);
+}
+
+.account-list {
+  gap: 12px !important;
+  padding-right: 4px;
+}
+
+.account-item {
+  gap: 12px !important;
+  padding: 14px 14px 14px 16px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 18px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.account-item:hover,
+.account-item:focus-within {
+  transform: translateX(4px);
+  border-color: rgba(68, 208, 181, 0.32) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+}
+
+.account-circle {
+  width: 34px !important;
+  height: 34px !important;
+  flex: 0 0 34px !important;
+  border-radius: 8px !important;
+  border: 2px solid rgba(255, 255, 255, 0.78) !important;
+  background-color: rgba(8, 14, 22, 0.8) !important;
+  background-image: var(--account-head) !important;
+  background-size: cover !important;
+  background-position: center !important;
+  image-rendering: pixelated;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.account-circle.selected {
+  background-image: var(--account-head) !important;
+  border-color: rgba(208, 251, 255, 0.94) !important;
+  box-shadow: 0 0 18px rgba(68, 208, 181, 0.34);
+  transform: scale(1.06);
+}
+
+.account-name {
+  color: var(--ui-text) !important;
+}
+
+.account-menu-btn {
+  width: 34px !important;
+  height: 34px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 12px !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+}
+
+.account-menu-btn:hover {
+  background: rgba(68, 208, 181, 0.14) !important;
+  border-color: rgba(68, 208, 181, 0.24) !important;
+}
+
+.account-menu {
+  top: 40px !important;
+  min-width: 170px !important;
+  padding: 8px !important;
+  border-radius: 16px !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: rgba(8, 14, 22, 0.96) !important;
+  box-shadow: 0 18px 30px rgba(0, 0, 0, 0.38) !important;
+  backdrop-filter: blur(18px);
+}
+
+.account-menu-action {
+  padding: 10px 12px !important;
+  border-radius: 10px !important;
+}
+
+.account-menu-action:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+.account-menu-action.delete {
+  color: #ff9ca2 !important;
+}
+
+.account-menu-action.delete:hover {
+  background: rgba(255, 88, 96, 0.16) !important;
+}
+
+.add-account {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 52px;
+  border-radius: 18px !important;
+  border: 1px dashed rgba(204, 244, 255, 0.34) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  font-size: 28px !important;
+  color: rgba(234, 251, 255, 0.86) !important;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease !important;
+}
+
+.add-account:hover {
+  transform: translateY(-2px);
+  border-color: rgba(68, 208, 181, 0.48) !important;
+  background: rgba(68, 208, 181, 0.08) !important;
+}
+
+.settings-icon {
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+  object-fit: contain;
+  filter: none;
+  transition: transform 0.22s ease, background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, opacity 0.22s ease !important;
+}
+
+.settings-icon:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(68, 208, 181, 0.36);
+  box-shadow: var(--ui-glow);
+}
+
+#bg-video {
+  z-index: 0 !important;
+}
+
+#menu-video {
+  z-index: 0 !important;
+}
+
+#open-config {
+  right: 24px !important;
+}
+
+#open-news {
+  right: 132px !important;
+}
+
+#open-discord {
+  right: 186px !important;
+}
+
+#open-discord,
+#open-discord-events {
+  width: 26px !important;
+  height: 26px !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+#open-discord:hover,
+#open-discord-events:hover {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+#open-skin {
+  right: 78px !important;
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.events-box,
+.install-section,
+.version-selector,
+#status-box,
+#status-box-mods {
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 24px !important;
+  background: linear-gradient(180deg, rgba(14, 22, 33, 0.72), rgba(10, 16, 26, 0.58)) !important;
+  box-shadow: 0 18px 30px rgba(0, 0, 0, 0.22) !important;
+  backdrop-filter: blur(14px);
+}
+
+.events-box {
+  margin-top: -8px !important;
+  width: min(360px, 100%) !important;
+  padding: 18px 20px !important;
+}
+
+.events-box h3 {
+  margin-bottom: 14px !important;
+  font-size: 16px !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.event-item {
+  margin-bottom: 10px !important;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ui-text-soft);
+  line-height: 1.45;
+}
+
+.install-section,
+.version-selector {
+  margin-top: 22px !important;
+  width: min(420px, 100%) !important;
+  padding: 18px 20px 20px !important;
+}
+
+.version-selector select,
+.install-section select,
+#account-modal input,
+#account-modal select,
+#account-modal-mods input,
+#account-modal-mods select,
+#mc-folder {
+  min-height: 44px;
+  padding: 10px 14px !important;
+  border-radius: 14px !important;
+  border: 1px solid rgba(160, 227, 255, 0.2) !important;
+  background: rgba(3, 9, 15, 0.74) !important;
+  color: var(--ui-text) !important;
+}
+
+.start-btn {
+  width: 100%;
+  padding: 14px 24px !important;
+  font-size: 15px !important;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+#status-box,
+#status-box-mods {
+  right: 26px !important;
+  bottom: 24px !important;
+  width: min(420px, calc(100% - 54px)) !important;
+  height: 170px !important;
+  padding: 14px 14px 14px 16px !important;
+  color: #88ffd6 !important;
+  font-size: 12px !important;
+  line-height: 1.45;
+  font-family: Consolas, "Courier New", monospace;
+  white-space: pre-wrap;
+}
+
+#status-box > div,
+#status-box > p,
+#status-box-mods > div,
+#status-box-mods > p {
+  margin: 0 0 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: rgba(2, 8, 14, 0.5);
+  border: 1px solid rgba(136, 255, 214, 0.08);
+}
+
+#account-modal,
+#config-modal,
+#update-modal,
+#close-launcher-modal,
+#skin-modal,
+#account-modal-mods,
+#admin-chat-modal {
+  background: rgba(1, 5, 10, 0.74) !important;
+  backdrop-filter: blur(14px);
+}
+
+#account-modal .modal-content,
+#account-modal-mods .modal-content,
+#config-modal .config-content,
+#update-modal .update-content,
+#close-launcher-modal .close-launcher-content,
+#admin-chat-modal .admin-chat-content,
+.skin-card {
+  width: min(460px, 100%) !important;
+  padding: 24px !important;
+  border-radius: 28px !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: linear-gradient(180deg, rgba(12, 19, 29, 0.94), rgba(8, 14, 22, 0.86)) !important;
+  box-shadow: 0 26px 46px rgba(0, 0, 0, 0.4) !important;
+  backdrop-filter: blur(20px);
+}
+
+#account-modal .modal-content,
+#account-modal-mods .modal-content {
+  width: min(360px, 100%) !important;
+}
+
+#config-modal .config-content {
+  transform: translateY(-30px);
+}
+
+#config-modal .config-content {
+  width: min(720px, calc(100% - 32px)) !important;
+  max-height: calc(100vh - 44px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.config-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.config-title-row h2 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.config-subtitle {
+  margin: 4px 0 0;
+  color: var(--ui-text-soft);
+  font-size: 13px;
+}
+
+.config-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.config-tab {
+  min-height: 38px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ui-text-soft);
+  cursor: pointer;
+}
+
+.config-tab.active {
+  color: var(--ui-text);
+  border-color: rgba(68, 208, 181, 0.34);
+  background: rgba(68, 208, 181, 0.16);
+}
+
+.config-panels {
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.config-panel {
+  display: none;
+}
+
+.config-panel.active {
+  display: grid;
+  gap: 16px;
+}
+
+.config-group {
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(3, 9, 15, 0.44);
+}
+
+.config-group h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.config-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 10px;
+  color: var(--ui-text-soft);
+}
+
+.config-line strong {
+  color: var(--ui-text);
+}
+
+.ram-presets,
+.config-actions-inline,
+.config-choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.config-mini-btn,
+.config-choice {
+  min-height: 34px;
+  padding: 7px 11px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ui-text);
+  cursor: pointer;
+}
+
+.config-choice.active,
+.config-mini-btn:hover {
+  border-color: rgba(68, 208, 181, 0.36);
+  background: rgba(68, 208, 181, 0.15);
+}
+
+.config-field,
+#mc-folder {
+  width: 100%;
+}
+
+.config-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ui-text);
+}
+
+.config-check input {
+  width: 18px;
+  height: 18px;
+}
+
+.config-status {
+  min-height: 20px;
+  margin-top: 10px;
+  color: #88ffd6;
+  font-size: 13px;
+}
+
+.config-status.error {
+  color: #ffb4b4;
+}
+
+.config-muted {
+  color: var(--ui-text-soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.config-social-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-text-soft);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.config-social-link:hover {
+  color: var(--ui-text);
+  transform: translateY(-1px);
+}
+
+.config-social-link:focus-visible {
+  outline: 2px solid rgba(68, 208, 181, 0.65);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.config-social-link img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.config-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 720px) {
+  .config-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .config-title-row,
+  .config-line {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+#admin-chat-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  justify-content: center;
+  align-items: center;
+  z-index: 650;
+}
+
+#admin-chat-modal .admin-chat-content {
+  width: min(620px, calc(100% - 32px)) !important;
+}
+
+.admin-chat-panel {
+  display: none;
+}
+
+.admin-chat-panel.active {
+  display: block;
+}
+
+.admin-chat-field {
+  width: 100%;
+  min-height: 44px;
+  margin: 8px 0 14px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(160, 227, 255, 0.2);
+  background: rgba(3, 9, 15, 0.74);
+  color: var(--ui-text);
+}
+
+.admin-chat-actions,
+.admin-chat-row {
+  display: flex;
+  gap: 10px;
+}
+
+.admin-chat-row {
+  align-items: center;
+}
+
+.admin-chat-log {
+  height: 230px;
+  margin: 14px 0;
+  padding: 12px;
+  overflow-y: auto;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(3, 9, 15, 0.58);
+}
+
+.admin-chat-message {
+  margin-bottom: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ui-text-soft);
+  line-height: 1.35;
+}
+
+.admin-chat-message.local {
+  background: rgba(68, 208, 181, 0.14);
+  color: #e8fffb;
+}
+
+.admin-chat-message.system {
+  color: #88ffd6;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+}
+
+#admin-chat-room-id {
+  user-select: all;
+  font-family: Consolas, "Courier New", monospace;
+  color: #88ffd6;
+}
+
+.account-choice-panel,
+.account-offline-panel {
+  display: none;
+}
+
+.account-choice-panel.active,
+.account-offline-panel.active {
+  display: block;
+}
+
+.account-choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.account-choice-btn {
+  width: 100%;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  color: #f6fbff;
+  cursor: pointer;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.account-choice-btn.microsoft {
+  background: linear-gradient(135deg, rgba(61, 220, 132, 0.96), rgba(30, 170, 94, 0.96));
+  box-shadow: 0 14px 30px rgba(5, 10, 16, 0.28), 0 0 22px rgba(61, 220, 132, 0.2);
+}
+
+.account-choice-btn.offline {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.account-choice-btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(218, 247, 255, 0.52);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.34), 0 0 26px rgba(46, 169, 223, 0.24);
+}
+
+.account-choice-btn img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+#update-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  justify-content: center;
+  align-items: center;
+  z-index: 620;
+}
+
+#update-modal .update-content {
+  position: relative;
+  width: min(500px, calc(100% - 32px)) !important;
+  overflow: hidden;
+  text-align: left;
+  animation: updateModalIn 0.24s ease-out;
+}
+
+#update-modal .update-content::before {
+  content: "";
+  position: absolute;
+  top: -95px;
+  right: -75px;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(68, 208, 181, 0.16), transparent 68%);
+  pointer-events: none;
+}
+
+@keyframes updateModalIn {
+  from { transform: translateY(12px) scale(0.98); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+#close-launcher-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  justify-content: center;
+  align-items: center;
+  z-index: 2147483647 !important;
+  isolation: isolate;
+}
+
+#close-launcher-modal .close-launcher-content {
+  width: min(440px, calc(100% - 32px)) !important;
+  transform: translateY(-24px);
+  opacity: 0;
+  transition: transform 0.24s ease, opacity 0.24s ease;
+}
+
+#close-launcher-modal.show .close-launcher-content {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.close-launcher-mark {
+  width: 42px;
+  height: 42px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(68, 208, 181, 0.34);
+  background: rgba(68, 208, 181, 0.14);
+}
+
+.close-launcher-content h2 {
+  margin: 0 0 10px;
+  font-size: 24px;
+}
+
+.close-launcher-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.update-status-dot {
+  position: relative;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(68, 208, 181, 0.34);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(68, 208, 181, 0.2), rgba(68, 208, 181, 0.08));
+  color: #a8ffe3;
+  box-shadow: 0 0 28px rgba(68, 208, 181, 0.2);
+}
+
+.update-status-dot::before {
+  content: "\2193";
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.update-status-dot.downloading::before {
+  animation: updateArrowPulse 1s ease-in-out infinite;
+}
+
+.update-status-dot.ready::before {
+  content: "\2713";
+}
+
+.update-status-dot.error {
+  border-color: rgba(255, 112, 112, 0.4);
+  background: rgba(255, 88, 88, 0.12);
+  color: #ffaaaa;
+}
+
+.update-status-dot.error::before {
+  content: "!";
+}
+
+@keyframes updateArrowPulse {
+  0%, 100% { transform: translateY(-2px); opacity: 0.72; }
+  50% { transform: translateY(3px); opacity: 1; }
+}
+
+.update-heading {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+}
+
+.update-heading-copy {
+  min-width: 0;
+}
+
+.update-eyebrow {
+  display: block;
+  margin: 1px 0 5px;
+  color: #88ffd6;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+#update-title {
+  margin: 0 0 7px;
+  font-size: 24px;
+  letter-spacing: 0.03em;
+}
+
+#update-info {
+  margin: 0;
+  color: var(--ui-text-soft);
+  line-height: 1.45;
+}
+
+.update-version-label {
+  position: relative;
+  width: fit-content;
+  margin: 17px 0 0 63px;
+  padding: 8px 11px;
+  border-radius: 14px;
+  border: 1px solid rgba(68, 208, 181, 0.2);
+  background: rgba(68, 208, 181, 0.1);
+  color: #d7fffa;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+}
+
+.update-progress-wrap {
+  display: none;
+  position: relative;
+  margin-top: 19px;
+  padding: 14px;
+  border: 1px solid rgba(136, 255, 214, 0.13);
+  border-radius: 16px;
+  background: rgba(2, 8, 14, 0.42);
+}
+
+.update-progress-wrap.active {
+  display: block;
+}
+
+.update-download-copy {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 9px;
+  color: #cfe2dc;
+  font-size: 11px;
+}
+
+#update-download-label {
+  min-width: 0;
+}
+
+#update-percent {
+  flex: 0 0 auto;
+  color: #88ffd6;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 11px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.update-download-track {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+#update-progress {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #36b985, #88ffd6);
+  box-shadow: 0 0 14px rgba(68, 208, 181, 0.34);
+  transition: width 0.2s ease;
+}
+
+#update-progress.indeterminate {
+  width: 32%;
+  animation: launchIndeterminate 1.25s ease-in-out infinite;
+}
+
+.update-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.update-actions .config-btn {
+  min-height: 42px;
+  padding-inline: 17px;
+}
+
+#dismiss-update {
+  border-color: rgba(255, 255, 255, 0.13) !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+  box-shadow: none !important;
+}
+
+#restart-update {
+  display: none;
+}
+
+#events-container,
+#mods-container {
+  padding: 24px !important;
+  background:
+    linear-gradient(160deg, rgba(4, 8, 14, 0.28), rgba(8, 14, 22, 0.48)),
+    url("soloparaver.png") center/cover no-repeat !important;
+}
+
+.events-header {
+  width: min(1200px, 100%);
+  gap: 14px !important;
+  margin-bottom: 0;
+  position: relative;
+  z-index: 2;
+}
+
+.events-header .settings-icon {
+  position: relative !important;
+  top: -8px;
+}
+
+.events-body {
+  width: min(1200px, 100%);
+  transform: translateY(-24px);
+  padding: 34px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 34px;
+  background: linear-gradient(180deg, rgba(9, 15, 24, 0.58), rgba(11, 18, 28, 0.42));
+  box-shadow: var(--ui-shadow);
+  backdrop-filter: blur(18px) saturate(125%);
+  overflow: hidden;
+}
+
+.events-list {
+  width: 100%;
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 340px));
+  justify-content: center;
+  gap: 26px !important;
+  margin-top: 8px !important;
+}
+
+.event-card {
+  width: 100% !important;
+  max-width: 340px;
+  justify-self: center;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 24px !important;
+  background: linear-gradient(180deg, rgba(15, 23, 34, 0.88), rgba(10, 16, 25, 0.72)) !important;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.22);
+}
+
+.event-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(68, 208, 181, 0.28) !important;
+  box-shadow: 0 22px 38px rgba(0, 0, 0, 0.34), 0 0 24px rgba(46, 169, 223, 0.16) !important;
+}
+
+.event-card img {
+  width: 100%;
+  height: auto !important;
+  display: block;
+  object-fit: contain;
+  background: rgba(4, 8, 13, 0.72);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.event-card .event-info {
+  padding: 18px !important;
+}
+
+.event-card .event-info p {
+  color: var(--ui-text-soft) !important;
+  line-height: 1.5;
+}
+
+#back-to-main,
+#back-to-events,
+.events-btn {
+  left: 24px !important;
+  bottom: 24px !important;
+  padding: 14px 22px !important;
+  font-size: 14px !important;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+#open-events {
+  order: 99;
+  position: static !important;
+  width: 100%;
+  margin-top: auto !important;
+  margin-bottom: 0 !important;
+}
+
+.sidebar > h2 {
+  order: 1;
+}
+
+.sidebar > .account-list {
+  order: 2;
+  flex: 1;
+}
+
+.skin-card h2 {
+  margin: 0 0 16px !important;
+  font-size: 16px !important;
+  color: #eafff6 !important;
+}
+
+.upload-label {
+  display: block !important;
+  padding: 12px 14px !important;
+  margin-bottom: 16px !important;
+  border-radius: 14px !important;
+  border: 1px solid rgba(68, 208, 181, 0.2) !important;
+  background: rgba(68, 208, 181, 0.1) !important;
+  color: #d7fffa !important;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease !important;
+}
+
+.upload-label:hover {
+  transform: translateY(-2px);
+  border-color: rgba(68, 208, 181, 0.36) !important;
+  background: rgba(68, 208, 181, 0.16) !important;
+}
+
+.canvas-wrapper {
+  display: flex !important;
+  justify-content: center !important;
+  padding: 16px !important;
+  border-radius: 18px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: radial-gradient(circle at top, rgba(31, 62, 69, 0.42), rgba(7, 12, 18, 0.8)) !important;
+}
+
+#viewer3d {
+  width: 300px !important;
+  height: 300px !important;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(68, 208, 181, 0.5), rgba(46, 169, 223, 0.4));
+  border-radius: 999px;
+}
+
+@media (max-width: 1180px) {
+  .container,
+  #mods-container {
+    flex-direction: column !important;
+    overflow-y: auto;
+  }
+
+  .sidebar {
+    width: 100% !important;
+  }
+
+  #status-box,
+  #status-box-mods {
+    position: static !important;
+    width: 100% !important;
+    margin-top: 22px;
+  }
+}
+
+@media (max-width: 720px) {
+  .container,
+  #events-container,
+  #mods-container {
+    padding: 16px !important;
+  }
+
+  .main-panel,
+  .events-body,
+  .sidebar {
+    border-radius: 24px !important;
+  }
+
+  .main-panel {
+    padding: 84px 18px 20px !important;
+  }
+
+  .events-body {
+    padding: 24px 18px !important;
+  }
+
+  #open-config {
+    right: 18px !important;
+  }
+
+  #open-news {
+    right: 112px !important;
+  }
+
+  #open-discord {
+    right: 159px !important;
+  }
+
+  #open-skin {
+    right: 65px !important;
+  }
+
+  #back-to-main,
+  #back-to-events {
+    left: 16px !important;
+    right: 16px;
+    bottom: 16px !important;
+  }
+}
+
+.blur-overlay {
+  backdrop-filter: blur(4px) saturate(105%) !important;
+}
+
+.events-box,
+.install-section,
+.version-selector,
+#status-box,
+#status-box-mods,
+.sidebar,
+.main-panel,
+.events-body,
+#account-modal,
+#config-modal,
+#update-modal,
+#close-launcher-modal,
+#skin-modal,
+#account-modal-mods,
+#admin-chat-modal,
+#account-modal .modal-content,
+#account-modal-mods .modal-content,
+#config-modal .config-content,
+#update-modal .update-content,
+#close-launcher-modal .close-launcher-content,
+#admin-chat-modal .admin-chat-content,
+.skin-card {
+  backdrop-filter: none !important;
+}
+
+body.low-effects .blur-overlay {
+  backdrop-filter: none !important;
+  background: rgba(0, 0, 0, 0.52) !important;
+}
+
+body.low-effects *,
+body.modal-open * {
+  box-shadow: none !important;
+}
+
+.version-selector.launch-card > label { display:none; }
+.install-section.compact-install { top:150px !important; bottom:auto !important; }
+.launch-experience { position:fixed !important; z-index:450 !important; isolation:isolate; }
+.launch-experience .launch-status-card,
+.launch-experience .launch-hero-card { position:absolute; z-index:1; filter:none !important; opacity:1 !important; }
+body.launching .launch-status-card { top:92px !important; }
+body.launching .launch-hero-card { bottom:68px !important; }
+.install-section.compact-install > label { display:none; }
+.install-section.compact-install { left:auto !important; right:28px !important; top:112px !important; }
+.install-download-progress{display:none;margin-top:9px;height:6px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.08)}.install-download-progress.active{display:block}.install-download-progress-fill{width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#44d0b5,#65e0b5);transition:width .4s ease}.install-download-progress-fill.working{background-size:200% 100%;animation:installProgressGlow 1.1s linear infinite}@keyframes installProgressGlow{from{filter:brightness(.85)}50%{filter:brightness(1.4)}to{filter:brightness(.85)}}#version-install-modal.downloading .install-version-list,#version-install-modal.downloading .version-install-tools,#version-install-modal.downloading .loader-options{pointer-events:none;opacity:.55}
+
+/* Centro de instalación de versiones */
+.install-section.compact-install{top:185px!important;right:28px!important;bottom:auto!important;left:auto!important;width:auto!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;opacity:1!important}.install-version-trigger{display:flex;align-items:center;gap:9px;padding:10px 15px;border:1px solid rgba(255,255,255,.15);border-radius:13px;background:rgba(29,31,36,.88);color:#f5f7f8;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.24);transition:.2s}.install-version-trigger:hover{transform:translateY(-2px);border-color:rgba(136,255,214,.42)}.install-version-trigger .spark{color:#65e0b5;font-size:16px}.install-version-trigger .chevron{color:#9aa8ad;font-size:11px;margin-left:2px}
+#version-install-modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(2,6,10,.72);z-index:640;backdrop-filter:blur(8px)}#version-install-modal.show{display:flex}.version-install-dialog{width:min(760px,calc(100vw - 40px));max-height:min(720px,calc(100vh - 40px));display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(160,227,255,.16);border-radius:25px;background:linear-gradient(180deg,rgba(16,24,34,.98),rgba(8,14,22,.98));color:#fff;box-shadow:0 30px 80px rgba(0,0,0,.55)}.version-install-header{display:flex;justify-content:space-between;gap:18px;padding:22px 24px 17px;border-bottom:1px solid rgba(255,255,255,.08)}.version-install-header h2{margin:0;font-size:21px}.version-install-header p{margin:5px 0 0;color:var(--ui-text-soft);font-size:12px}.version-install-close{width:36px;height:36px;border:0;border-radius:11px;background:rgba(255,255,255,.07);color:#fff;font-size:20px;cursor:pointer}.loader-options{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;padding:16px 24px 0}.loader-option{position:relative;min-height:62px;padding:10px;border:1px solid rgba(255,255,255,.09);border-radius:15px;background:rgba(255,255,255,.035);color:#dbe5e8;text-align:left}.loader-option strong,.loader-option span{display:block}.loader-option span{margin-top:4px;color:#819096;font-size:10px}.loader-option.active{border-color:rgba(101,224,181,.48);background:rgba(101,224,181,.1)}.loader-option.disabled{opacity:.48}.loader-soon{position:absolute;right:7px;top:7px;padding:3px 5px;border-radius:6px;background:rgba(255,255,255,.08);font-size:8px!important;text-transform:uppercase}.version-install-tools{display:flex;gap:10px;padding:16px 24px 12px}.version-type-tabs{display:flex;gap:6px;padding:4px;border-radius:13px;background:rgba(0,0,0,.25)}.version-type-tab{border:0;border-radius:10px;padding:8px 12px;background:transparent;color:#98a7ad;cursor:pointer;font-weight:700}.version-type-tab.active{background:rgba(101,224,181,.14);color:#baffea}.version-search{flex:1;min-width:140px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(0,0,0,.24);color:#fff;padding:9px 13px;outline:none}.install-version-list{flex:1;min-height:250px;overflow:auto;margin:0 24px;padding:5px;border:1px solid rgba(255,255,255,.07);border-radius:17px;background:rgba(0,0,0,.16)}.install-version-item{width:100%;display:flex;align-items:center;gap:12px;padding:11px 12px;border:0;border-radius:12px;background:transparent;color:#fff;text-align:left;cursor:pointer}.install-version-item:hover{background:rgba(255,255,255,.05)}.install-version-item.selected{background:rgba(101,224,181,.11);box-shadow:inset 3px 0 #65e0b5}.install-version-cube{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:linear-gradient(145deg,#518a57,#203f2b);font-size:19px}.install-version-info{flex:1}.install-version-info strong,.install-version-info span{display:block}.install-version-info span{margin-top:3px;color:#85949a;font-size:11px}.install-version-badge{padding:4px 7px;border-radius:8px;background:rgba(255,255,255,.06);color:#aebbc0;font-size:9px;text-transform:uppercase}.version-install-empty{padding:40px 20px;text-align:center;color:#87969c}.version-install-footer{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:16px 24px 20px}.selected-version-summary strong,.selected-version-summary span{display:block}.selected-version-summary span{color:#829097;font-size:11px;margin-top:3px}.install-confirm-btn{min-width:160px;border:0;border-radius:13px;padding:12px 18px;background:linear-gradient(135deg,#44d0b5,#247fbb);color:#fff;font-weight:800;cursor:pointer}.install-confirm-btn:disabled{opacity:.4;cursor:not-allowed}@media(max-width:720px){.loader-options{grid-template-columns:repeat(2,1fr)}.version-install-tools{flex-direction:column}.version-install-footer{align-items:stretch;flex-direction:column}.install-confirm-btn{width:100%}}
+
+.loader-option:not(.disabled){cursor:pointer;transition:border-color .2s,background .2s,transform .2s}.loader-option:not(.disabled):hover{transform:translateY(-1px);border-color:rgba(101,224,181,.3)}.loader-ready{position:absolute;right:7px;top:7px;padding:3px 5px;border-radius:6px;background:rgba(101,224,181,.13);color:#9bf2d1!important;font-size:8px!important;text-transform:uppercase}.forge-build-options[hidden],.fabric-loader-options[hidden],#minecraft-version-type-tabs[hidden]{display:none!important}#version-install-modal.downloading .forge-build-options,#version-install-modal.downloading .fabric-loader-options{pointer-events:none;opacity:.55}.install-version-item .install-version-badge{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Selector compacto y experiencia unificada de lanzamiento */
+.launcher-home-controls{position:absolute;left:50%;bottom:42px;transform:translateX(-50%);width:min(520px,calc(100% - 64px));z-index:5}.version-selector.launch-card{width:100%!important;margin:0!important;padding:12px!important;border-radius:22px!important}.native-version-select{display:none}.mini-version-picker{position:relative}.mini-version-current{width:100%;min-height:62px;border:1px solid rgba(136,255,214,.24);border-radius:16px;background:rgba(3,9,15,.88);color:#fff;display:flex;align-items:center;gap:13px;padding:9px 14px;cursor:pointer;text-align:left}.mini-version-icon{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(145deg,#4f8e55,#1d4f35);font-size:22px}.mini-version-icon.loader-forge{background:linear-gradient(145deg,#596ca8,#2b355d)}.mini-version-icon.loader-fabric{background:linear-gradient(145deg,#a57b50,#5b3e27)}.mini-version-icon.loader-neoforge{background:linear-gradient(145deg,#b45566,#632b3b)}.mini-version-copy{flex:1;min-width:0}.mini-version-copy strong,.mini-version-copy span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mini-version-copy strong{font-size:14px}.mini-version-copy span{color:var(--ui-text-soft);font-size:12px;margin-top:3px}.mini-version-arrow{font-size:18px;color:#88ffd6;transition:transform .2s}.mini-version-picker.open .mini-version-arrow{transform:rotate(180deg)}.mini-version-list{position:absolute;left:0;right:0;bottom:70px;max-height:310px;overflow:hidden;padding:7px;border:1px solid rgba(136,255,214,.22);border-radius:16px;background:rgba(9,13,18,.97);box-shadow:0 20px 45px rgba(0,0,0,.5);display:none;flex-direction:column}.mini-version-picker.open .mini-version-list{display:flex}.mini-version-filters{display:flex;flex:0 0 auto;margin-bottom:7px;padding:3px;border:1px solid rgba(255,255,255,.15);border-radius:10px;background:rgba(0,0,0,.28);overflow-x:auto}.mini-version-filter{flex:1;min-width:max-content;border:0;border-radius:7px;padding:7px 9px;background:transparent;color:#8f9ca2;font-size:11px;font-weight:800;cursor:pointer}.mini-version-filter:hover:not(:disabled){color:#e8fffa}.mini-version-filter.active{background:rgba(136,255,214,.14);color:#baffea;box-shadow:inset 0 0 0 1px rgba(136,255,214,.24)}.mini-version-filter:disabled{opacity:.3;cursor:default}.mini-version-options{min-height:0;overflow-y:auto}.mini-version-option{width:100%;border:0;border-radius:12px;background:transparent;color:#fff;display:flex;align-items:center;gap:11px;padding:9px 10px;cursor:pointer;text-align:left}.mini-version-option:hover,.mini-version-option.selected{background:rgba(136,255,214,.11)}.mini-version-option.selected{box-shadow:inset 3px 0 #88ffd6}.mini-version-empty{padding:25px 16px;text-align:center;color:#849298;font-size:12px}#launch-minecraft-btn.launch-center{width:58%;min-width:210px;margin:12px auto 0;display:block;border-radius:999px!important}.install-section.compact-install{position:absolute;left:28px;bottom:28px;width:260px!important;margin:0!important;padding:12px!important;z-index:4;opacity:.78}.install-section.compact-install .start-btn{margin-top:8px;padding:9px 14px!important}.launch-experience{position:absolute;inset:0;z-index:4;display:none;pointer-events:none}.launch-experience.active{display:block}.launch-hero-card{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);width:min(560px,calc(100% - 70px));padding:13px 16px;border:1px solid rgba(255,255,255,.1);border-radius:19px;background:rgba(8,11,17,.82);backdrop-filter:blur(15px);box-shadow:0 18px 40px rgba(0,0,0,.38);display:grid;grid-template-columns:48px 1fr;gap:12px}.launch-hero-icon{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-size:25px;background:linear-gradient(145deg,#315f4d,#142b26)}.launch-hero-title{margin:0;font-size:20px;text-transform:uppercase}.launch-hero-state{margin:3px 0 9px;color:var(--ui-text-soft);font-size:12px}.launch-progress-track{height:7px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden}.launch-progress-fill{width:8%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#36b985,#88ffd6);transition:width .45s ease}.launch-progress-fill.indeterminate{width:32%;animation:launchIndeterminate 1.25s ease-in-out infinite}@keyframes launchIndeterminate{from{transform:translateX(-120%)}to{transform:translateX(340%)}}.launch-status-card{position:absolute;right:24px;top:70px;width:min(330px,calc(100% - 48px));padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:17px;background:rgba(8,11,17,.84);backdrop-filter:blur(14px);pointer-events:auto}.launch-status-head{display:flex;gap:10px;align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.1)}.launch-status-dot{width:9px;height:9px;border-radius:50%;background:#56d7ff;box-shadow:0 0 12px #56d7ff}.launch-status-head strong,.launch-status-head span{display:block}.launch-status-head span{color:var(--ui-text-soft);font-size:11px;margin-top:2px}#status-box.launch-basic{position:static!important;width:100%!important;height:auto!important;max-height:150px;margin-top:10px;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}#status-box.launch-basic>div{margin:0 0 5px;padding:5px 3px;border:0;background:transparent;font-family:inherit;color:#dcebe6}body.launching .launcher-home-controls,body.launching .events-box,body.launching .compact-install{opacity:0;pointer-events:none}.config-select{width:100%;min-height:42px;border-radius:12px;border:1px solid rgba(160,227,255,.2);background:rgba(3,9,15,.74);color:#fff;padding:8px 12px}
+
+  .install-section.compact-install {
+    left: auto !important;
+    right: 28px !important;
+    top: 185px !important;
+    width: max-content !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  body.launching .install-section.compact-install { opacity:0 !important; pointer-events:none !important; }
+  body.launching .events-box { opacity:1 !important; pointer-events:auto !important; }
+
+  /* Perfil de evento: misma composicion del menu principal, sin selector de versiones */
+  #mods-container.event-profile-screen {
+    --event-background-image: url("soloparaver.png");
+    padding: 0 !important;
+    background:
+      linear-gradient(105deg, rgba(3,7,12,.88) 0%, rgba(5,10,16,.42) 48%, rgba(2,6,10,.72) 100%),
+      var(--event-background-image) center/cover no-repeat !important;
+  }
+  #mods-container.event-profile-screen .sidebar {
+    position: relative;
+    z-index: 3;
+  }
+  .event-main-panel {
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(4,8,13,.08), rgba(4,8,13,.28));
+  }
+  #open-config-mods { right:24px !important; }
+  #open-skin-mods { right:78px !important; }
+  #open-news-mods { right:132px !important; }
+  #open-discord-mods { right:186px !important; width:26px !important; height:26px !important; background:transparent !important; border-color:transparent !important; box-shadow:none !important; }
+  .event-overview {
+    position: absolute;
+    top: 44px;
+    left: 34px;
+    width: min(460px, calc(100% - 410px));
+    padding: 20px 22px;
+    border: 1px solid rgba(255,255,255,.11);
+    border-radius: 22px;
+    background: rgba(7,12,19,.72);
+    box-shadow: 0 18px 38px rgba(0,0,0,.3);
+    backdrop-filter: blur(14px);
+  }
+  .event-overview-kicker {
+    margin: 0 0 7px;
+    color: #88ffd6;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  .event-overview h2 { margin: 0; font-size: 30px; line-height: 1.05; }
+  .event-overview p { margin: 10px 0 0; color: var(--ui-text-soft); line-height: 1.5; }
+  .event-badges { display:flex; flex-wrap:wrap; gap:7px; margin-top:14px; }
+  .event-badge {
+    padding: 5px 8px;
+    border: 1px solid rgba(136,255,214,.17);
+    border-radius: 999px;
+    background: rgba(136,255,214,.08);
+    color: #c9ffec;
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .event-home-controls {
+    position: absolute;
+    left: 50%;
+    bottom: 42px;
+    z-index: 5;
+    width: min(520px, calc(100% - 64px));
+    transform: translateX(-50%);
+  }
+  .event-launch-card { width:100% !important; margin:0 !important; padding:12px !important; border-radius:22px !important; }
+  .event-version-locked { cursor:default; }
+  .event-version-icon { overflow:hidden; flex:0 0 44px; width:44px; height:44px; border-radius:11px; background:#15241f; }
+  .event-version-icon img { width:100%; height:100%; object-fit:cover; display:block; }
+  .event-lock-mark { color:#88ffd6; font-size:16px; }
+  #event-action-btn { width:58%; min-width:210px; margin:12px auto 0; display:block; border-radius:999px !important; }
+  #event-action-btn.installing { cursor:wait; opacity:.78; }
+  .event-download-panel { display:none; margin:11px 5px 3px; }
+  .event-download-panel.active { display:block; }
+  .event-download-copy { display:flex; justify-content:space-between; gap:12px; margin-bottom:7px; color:#cfe2dc; font-size:11px; }
+  .event-download-copy span:last-child { color:#88ffd6; white-space:nowrap; }
+  .event-download-track { height:7px; overflow:hidden; border-radius:999px; background:rgba(255,255,255,.09); }
+  .event-download-fill { width:0; height:100%; border-radius:inherit; background:linear-gradient(90deg,#36b985,#88ffd6); transition:width .2s ease; }
+  .event-download-fill.indeterminate { width:32%; animation:launchIndeterminate 1.25s ease-in-out infinite; }
+  #status-box-mods.event-status-log {
+    position:absolute !important;
+    top:58px !important;
+    right:28px !important;
+    bottom:auto !important;
+    left:auto !important;
+    width:min(330px,calc(100% - 56px)) !important;
+    max-height:190px !important;
+    padding:13px !important;
+    border:1px solid rgba(255,255,255,.1) !important;
+    border-radius:17px !important;
+    background:rgba(8,11,17,.78) !important;
+    backdrop-filter:blur(12px);
+  }
+  #status-box-mods.event-status-log:empty { display:none; }
+  @media(max-width:900px) {
+    .event-overview { width:calc(100% - 68px); }
+    #status-box-mods.event-status-log { display:none; }
+  }
+  #event-password-modal {
+    display:none;
+    position:fixed;
+    inset:0;
+    z-index:720;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    background:rgba(1,5,10,.8);
+    backdrop-filter:blur(14px);
+  }
+  .event-password-content {
+    width:min(430px,100%);
+    padding:26px;
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:26px;
+    background:linear-gradient(180deg,rgba(12,19,29,.98),rgba(8,14,22,.96));
+    color:#fff;
+    box-shadow:0 28px 70px rgba(0,0,0,.56);
+  }
+  .event-password-content h2 { margin:0; font-size:23px; }
+  .event-password-content p { margin:8px 0 17px; color:var(--ui-text-soft); line-height:1.45; }
+  #event-password-input {
+    width:100%;
+    min-height:44px;
+    padding:10px 13px;
+    border:1px solid rgba(136,255,214,.2);
+    border-radius:13px;
+    outline:none;
+    background:rgba(2,7,12,.72);
+    color:#fff;
+  }
+  #event-password-input:focus { border-color:rgba(136,255,214,.55); box-shadow:0 0 0 3px rgba(136,255,214,.08); }
+  #event-password-error { display:none; margin:9px 0 0; color:#ff9b9b; font-size:12px; }
+  .event-password-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:18px; }
   </style>
 </head>
 <body>
-  <video autoplay muted loop id="bg-video"><source src="tu-video.mp4" type="video/mp4"></video>
+  <video autoplay muted loop playsinline preload="metadata" id="bg-video" data-src="tu-video-low.mp4"></video>
   <div class="blur-overlay"></div>
 
   <div id="welcome-screen">
-    <h1>Bienvenido a Su-Ha launcher</h1>
-    <button onclick="startLauncher()">Empezar</button>
+    <div class="welcome-hero">
+      <span class="welcome-kicker">Su-Ha Studios</span>
+      <h1>Bienvenido a Su-Ha Launcher</h1>
+    </div>
+    <div id="startup-center" class="startup-center" role="status" aria-live="polite" aria-atomic="true">
+      <span class="startup-center-label">Centro de carga</span>
+      <div class="startup-status-row">
+        <span class="startup-spinner" aria-hidden="true"></span>
+        <span id="startup-status-text">Preparando el launcher...</span>
+      </div>
+      <div class="startup-progress" aria-hidden="true">
+        <div id="startup-progress-fill"></div>
+      </div>
+    </div>
   </div>
 
-<video id="transition-video" muted preload="auto" poster="black.png" style="background-color:black; visibility:hidden;">
-  <source src="transicion.mp4" type="video/mp4">
-</video>
+<video id="transition-video" muted playsinline preload="none" data-src="transicion.mp4" poster="black.png" style="background-color:black; visibility:hidden;"></video>
 
 
-  <video autoplay muted loop id="menu-video"><source src="fondomenuantorhca.mp4" type="video/mp4"></video>
+  <video muted loop playsinline preload="none" id="menu-video" data-src="fondomenuantorhca-low.mp4"></video>
 
   <div class="container" id="main-container">
     <div class="sidebar">
@@ -423,34 +2027,63 @@
     <div class="main-panel">
       <img src="config-icon.svg" alt="Configuración" class="settings-icon" id="open-config">
       <img src="news-icon.svg" alt="Noticias" class="settings-icon" id="open-news">
+      <img src="discord.svg" alt="Discord" class="settings-icon" id="open-discord">
 <!-- Botón de skin (deshabilitado por defecto, se habilita en render.js si la cuenta es offline) -->
       <img src="skin-icon.svg" alt="Skin" class="settings-icon" id="open-skin" style="right:70px; opacity:0.3; pointer-events:none;">
 
 
       <div class="events-box">
         <h3>Eventos</h3>
-        <div class="event-item"> Bienvenido a Su-Ha launcher</div>
-        <div class="event-item"> Esta es la beta 0.8.0 espero la disfrutes</div>
-        <div class="event-item"> Atte: Administracion</div>
+        <div class="event-item"> Esta es la segunda versión oficial espero la disfrutes</div>
+        <div class="event-item"> Se han añadido todos los modloaders</div>
       </div>
 
-      <div class="install-section">
+      <div class="install-section compact-install">
         <label for="install-version">Instalar versión:</label>
-        <select id="install-version"></select>
-        <button class="start-btn" onclick="installVersion()">Instalar</button>
+        <select id="install-version" hidden></select>
+        <button id="open-version-installer" class="install-version-trigger" type="button"><span class="spark">✦</span><span>Instalar versiones</span><span class="chevron">›</span></button>
       </div>
 
-      <div class="version-selector">
+      <div class="launcher-home-controls">
+      <div class="version-selector launch-card">
         <label for="mc-version">Versión instalada:</label>
-        <select id="mc-version"></select>
-                <button class="start-btn" onclick="launchMinecraft()">Iniciar Minecraft</button>
+        <select id="mc-version" class="native-version-select"></select>
+        <div id="mini-version-picker" class="mini-version-picker">
+          <button id="mini-version-current" class="mini-version-current" type="button"><span class="mini-version-icon">⛏</span><span class="mini-version-copy"><strong>Selecciona una versión</strong><span>Versiones descargadas</span></span><span class="mini-version-arrow">⌃</span></button>
+          <div id="mini-version-list" class="mini-version-list">
+            <div class="mini-version-filters" role="tablist" aria-label="Filtrar por modloader">
+              <button class="mini-version-filter active" data-version-loader-filter="all" type="button" role="tab" aria-selected="true">Todos</button>
+              <button class="mini-version-filter" data-version-loader-filter="minecraft" type="button" role="tab" aria-selected="false">Vanilla</button>
+              <button class="mini-version-filter" data-version-loader-filter="forge" type="button" role="tab" aria-selected="false">Forge</button>
+              <button class="mini-version-filter" data-version-loader-filter="fabric" type="button" role="tab" aria-selected="false">Fabric</button>
+              <button class="mini-version-filter" data-version-loader-filter="neoforge" type="button" role="tab" aria-selected="false">NeoForge</button>
+            </div>
+            <div id="mini-version-options" class="mini-version-options"></div>
+          </div>
+        </div>
+        <button id="launch-minecraft-btn" class="start-btn launch-center" onclick="launchMinecraft()">Jugar</button>
+      </div>
       </div>
 
-      <div id="status-box"></div>
+      <div id="launch-experience" class="launch-experience"><div class="launch-status-card"><div class="launch-status-head"><span class="launch-status-dot"></span><div><strong id="launch-status-title">Iniciando</strong><span id="launch-status-subtitle">Preparando el lanzamiento</span></div></div><div id="status-box" class="launch-basic"></div></div><div class="launch-hero-card"><div class="launch-hero-icon">⛏</div><div><h2 id="launch-target-title" class="launch-hero-title">Minecraft</h2><p id="launch-stage-label" class="launch-hero-state">Preparando contenido...</p><div class="launch-progress-track"><div id="launch-progress-fill" class="launch-progress-fill indeterminate"></div></div></div></div></div>
+    </div>
+  </div>
+  <div id="version-install-modal">
+    <div class="version-install-dialog">
+      <div class="version-install-header"><div><h2>Instalar una versión</h2><p>Elige cómo quieres jugar Minecraft Java.</p></div><button id="close-version-installer" class="version-install-close" type="button">×</button></div>
+      <div class="loader-options">
+        <button class="loader-option active" data-install-loader="minecraft" type="button"><strong>Minecraft</strong><span>Versión oficial</span></button>
+        <button class="loader-option" data-install-loader="forge" type="button"><strong>Forge</strong><span>Mods clásicos</span><span class="loader-ready">Disponible</span></button>
+        <button class="loader-option" data-install-loader="fabric" type="button"><strong>Fabric</strong><span>Ligero y rápido</span><span class="loader-ready">Disponible</span></button>
+        <button class="loader-option" data-install-loader="neoforge" type="button"><strong>NeoForge</strong><span>Mods modernos</span><span class="loader-ready">Disponible</span></button>
+      </div>
+      <div class="version-install-tools"><div id="minecraft-version-type-tabs" class="version-type-tabs"><button class="version-type-tab active" data-version-type="release" type="button">Versiones normales</button><button class="version-type-tab" data-version-type="snapshot" type="button">Snapshots</button></div><div id="forge-build-options" class="version-type-tabs forge-build-options" hidden><button class="version-type-tab active" data-forge-channel="recommended" type="button">Recomendada</button><button class="version-type-tab" data-forge-channel="latest" type="button">Más reciente</button></div><div id="fabric-loader-options" class="version-type-tabs fabric-loader-options" hidden><button class="version-type-tab active" data-fabric-channel="stable" type="button">Loader estable</button><button class="version-type-tab" data-fabric-channel="latest" type="button">Loader reciente</button></div><input id="install-version-search" class="version-search" type="search" placeholder="Buscar, por ejemplo 1.21.5"></div>
+      <div id="install-version-list" class="install-version-list"><div class="version-install-empty">Cargando versiones de Minecraft...</div></div>
+      <div class="version-install-footer"><div class="selected-version-summary"><strong id="install-selected-version">Selecciona una versión</strong><span id="install-selected-description">Las versiones normales son recomendadas para la mayoría.</span><div id="install-download-progress" class="install-download-progress"><div id="install-download-progress-fill" class="install-download-progress-fill"></div></div></div><button id="confirm-version-install" class="install-confirm-btn" type="button" disabled>Descargar versión</button></div>
     </div>
   </div>
 <!-- Modal Skin -->
-<div id="skin-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); justify-content:center; align-items:center; z-index:40;">
+<div id="skin-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); justify-content:center; align-items:center; z-index:700;">
   <div class="skin-card" style="width:360px; background:#121212; border-radius:14px; border:1px solid #1f2f2a; box-shadow:0 0 30px rgba(0,255,140,.12); padding:20px; text-align:center; color:white;">
     <h2 style="margin:0 0 16px; font-size:16px; color:#eafff6;"> Vista previa de tu skin</h2>
     <label for="skinUpload" class="upload-label" style="display:block; padding:10px; background:#162822; color:#a8ffdb; border-radius:8px; border:1px solid #1f3b30; cursor:pointer; margin-bottom:16px;">Subir skin (.png)</label>
@@ -468,49 +2101,211 @@
   <!-- Modal para añadir cuenta -->
   <div id="account-modal">
     <div class="modal-content">
-      <h3>Añadir cuenta</h3>
-      <label>Nombre:</label>
-      <input id="account-username" type="text">
-      <label>Tipo:</label>
-      <select id="account-type">
-        <option value="premium">Premium</option>
-        <option value="offline">Offline</option>
-      </select>
-      <button id="save-account">Guardar</button>
-      <button id="cancel-account">Cancelar</button>
+      <div id="account-choice-panel" class="account-choice-panel active">
+        <h3>Añadir cuenta</h3>
+        <div class="account-choice-list">
+          <button id="login-microsoft-account" class="account-choice-btn microsoft">
+            <img src="logomicro.svg" alt="">
+            <span>Iniciar sesion en Microsoft</span>
+          </button>
+          <button id="login-offline-account" class="account-choice-btn offline">
+            <span>Iniciar sesion en offline</span>
+          </button>
+        </div>
+        <button id="cancel-account-choice" class="config-btn gray">Cancelar</button>
+      </div>
+
+      <div id="account-offline-panel" class="account-offline-panel">
+        <h3>Cuenta offline</h3>
+        <label>Username:</label>
+        <input id="account-username" type="text" autocomplete="off">
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;">
+          <button id="save-account" class="config-btn green">Guardar</button>
+          <button id="cancel-account" class="config-btn gray">Cancelar</button>
+        </div>
+      </div>
     </div>
   </div>
 <!-- Modal de actualización -->
-<div id="update-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); justify-content:center; align-items:center; z-index:60;">
-  <div class="update-content" style="width:400px; background:#222; border-radius:8px; padding:20px; color:white; text-align:center;">
-    <h2>Actualización disponible</h2>
-    <p id="update-info">Esperando confirmación del usuario...</p>
-    <progress id="update-progress" value="0" max="100" style="width:100%; height:20px; display:none;"></progress>
-    <div style="margin-top:15px;">
-      <!-- Botón de reinicio (oculto al inicio, aparece solo al terminar la descarga) -->
-      <button id="restart-update" 
-              style="display:none; background:#4CAF50; color:white; border:none; border-radius:6px; padding:8px 16px; cursor:not-allowed; opacity:0.5;" 
-              disabled>
-        Reiniciar Launcher
-      </button>
+<div id="update-modal">
+  <div class="update-content">
+    <div class="update-heading">
+      <div id="update-status-dot" class="update-status-dot"></div>
+      <div class="update-heading-copy">
+        <span class="update-eyebrow">Su-Ha Launcher</span>
+        <h2 id="update-title">Actualización disponible</h2>
+        <p id="update-info">Hay una nueva versión lista para descargar.</p>
+      </div>
+    </div>
+    <div id="update-version-label" class="update-version-label"></div>
+    <div id="update-progress-wrap" class="update-progress-wrap">
+      <div class="update-download-copy">
+        <span id="update-download-label">Preparando descarga...</span>
+        <span id="update-percent">0%</span>
+      </div>
+      <div class="update-download-track">
+        <div id="update-progress" class="indeterminate" role="progressbar" aria-label="Progreso de actualización" aria-valuemin="0" aria-valuemax="100"></div>
+      </div>
+    </div>
+    <div id="update-actions" class="update-actions">
+      <button id="dismiss-update" class="config-btn gray">Más tarde</button>
+      <button id="start-update" class="config-btn green">Actualizar</button>
+      <button id="restart-update" class="config-btn green" disabled>Reiniciar y aplicar</button>
     </div>
   </div>
 </div>
 
 
+  <!-- Modal de cierre del launcher -->
+  <div id="close-launcher-modal">
+    <div class="close-launcher-content">
+      <div class="close-launcher-mark"></div>
+      <h2>Cerrar launcher</h2>
+      <p class="config-muted">Minecraft no esta abierto. Puedes dejar Su-Ha en segundo plano o cerrarlo por completo.</p>
+      <div class="close-launcher-actions">
+        <button id="close-launcher-background" class="config-btn green" type="button">Cerrar en segundo plano</button>
+        <button id="close-launcher-now" class="config-btn gray" type="button">Cerrar de una vez</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal configuración -->
   <div id="config-modal">
     <div class="config-content">
+      <div class="config-title-row">
+        <div>
+          <h2>Configuracion</h2>
+          <p class="config-subtitle">Ajustes del juego, eventos y launcher.</p>
+        </div>
+      </div>
+
+      <div class="config-tabs" role="tablist">
+        <button class="config-tab active" data-config-tab="game" type="button">Juego</button>
+        <button class="config-tab" data-config-tab="launcher" type="button">Launcher</button>
+        <button class="config-tab" data-config-tab="accounts" type="button">Cuentas</button>
+        <button class="config-tab" data-config-tab="advanced" type="button">Avanzado</button>
+        <button class="config-tab" data-config-tab="credits" type="button">Creditos</button>
+      </div>
+
+      <div class="config-panels">
+        <section class="config-panel active" data-config-panel="game">
+          <div class="config-group">
+            <div class="config-line">
+              <span>RAM asignada</span>
+              <strong><span id="ram-value">2048</span> MB / <span id="ram-value-gb">2.00</span> GB</strong>
+            </div>
+            <input type="range" id="ram-slider" min="512" max="16384" step="128" value="2048">
+            <div class="config-line">
+              <span>RAM detectada</span>
+              <strong id="system-ram-label">Detectando...</strong>
+            </div>
+            <div class="ram-presets">
+              <button class="config-mini-btn ram-preset" data-ram="2048" type="button">2 GB</button>
+              <button class="config-mini-btn ram-preset" data-ram="4096" type="button">4 GB</button>
+              <button class="config-mini-btn ram-preset" data-ram="6144" type="button">6 GB</button>
+              <button class="config-mini-btn ram-preset" data-ram="8192" type="button">8 GB</button>
+            </div>
+            <div id="ram-warning" class="config-status"></div>
+          </div>
+
+          <div id="config-mc-folder-row" class="config-group">
+            <h3>Carpeta .minecraft</h3>
+            <input type="text" id="mc-folder" class="config-field" readonly>
+            <div class="config-actions-inline" style="margin-top:10px;">
+              <button id="browse-folder" class="config-btn" type="button">Buscar</button>
+              <button id="open-mc-folder" class="config-mini-btn" type="button">Abrir carpeta</button>
+              <button id="reset-mc-folder" class="config-mini-btn" type="button">Ruta por defecto</button>
+            </div>
+            <div id="mc-folder-status" class="config-status"></div>
+          </div>
+        </section>
+
+        <section class="config-panel" data-config-panel="launcher">
+          <div class="config-group">
+            <h3>Al iniciar Minecraft</h3>
+            <div class="config-choice-row">
+              <button class="config-choice" data-launch-behavior="hide" type="button">Ocultar launcher</button>
+              <button class="config-choice" data-launch-behavior="keep-open" type="button">Mantener abierto</button>
+              <button class="config-choice" data-launch-behavior="close" type="button">Cerrar launcher</button>
+            </div>
+            <p class="config-muted">Ocultar deja el launcher en segundo plano. Cerrar sale de la app despues de iniciar Minecraft.</p>
+          </div>
+          <div class="config-group">
+            <h3>Panel de actividad</h3>
+            <select id="launch-status-mode" class="config-select">
+              <option value="basic">Básico — solo lo importante</option>
+              <option value="detailed">Detallado — consola completa</option>
+              <option value="hidden">Oculto — solo barra de progreso</option>
+            </select>
+            <input id="show-launch-logs" type="checkbox" hidden>
+            <p class="config-muted">Elige cuánta información aparece mientras se instala o inicia Minecraft.</p>
+          </div>
+        </section>
+
+        <section class="config-panel" data-config-panel="accounts">
+          <div class="config-group">
+            <h3>Cuenta actual</h3>
+            <div class="config-line">
+              <span>Seleccionada</span>
+              <strong id="selected-account-label">Ninguna</strong>
+            </div>
+            <p class="config-muted">La ultima cuenta seleccionada se recuerda automaticamente.</p>
+          </div>
+        </section>
+
+        <section class="config-panel" data-config-panel="advanced">
+          <div class="config-group">
+            <h3>Eventos y temporales</h3>
+            <div class="config-actions-inline">
+              <button id="open-events-folder" class="config-mini-btn" type="button">Abrir carpeta de eventos</button>
+              <button id="clear-event-temp" class="config-mini-btn" type="button">Limpiar temporales</button>
+            </div>
+            <div id="event-temp-status" class="config-status"></div>
+          </div>
+          <div class="config-group">
+            <h3>Estado del sistema</h3>
+            <div class="config-line"><span>Version del launcher</span><strong id="launcher-version-label">-</strong></div>
+            <div class="config-line"><span>Sistema</span><strong id="system-platform-label">-</strong></div>
+            <div class="config-line"><span>Datos del launcher</span><strong id="launcher-data-label">-</strong></div>
+          </div>
+        </section>
+
+        <section class="config-panel" data-config-panel="credits">
+          <div class="config-group">
+            <h3>Creditos</h3>
+            <p class="config-muted">Este launcher fue desarrollado por LoganOkonner/Eliseo.</p>
+            <p class="config-muted">Diseno visual por Spydcha_TA.</p>
+            <button
+              id="open-instagram"
+              class="config-social-link"
+              type="button"
+              aria-label="Abrir el Instagram de Eliseo"
+            >
+              <img src="logoinsta.svg" alt="" aria-hidden="true">
+              <span>@eliseo.elraro</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <div class="config-footer">
+        <button id="save-config" class="config-btn green">Guardar</button>
+        <button id="close-config" class="config-btn gray">Cerrar</button>
+      </div>
+
+      <div style="display:none;">
       <h2>Configuración</h2>
 
-      <label>RAM asignada (MB): <span id="ram-value">2048</span></label>
-      <input type="range" id="ram-slider" min="512" max="16384" step="128" value="2048">
+      <label>RAM asignada (MB): <span id="ram-value-old">2048</span></label>
+      <input type="range" id="ram-slider-old" min="512" max="16384" step="128" value="2048">
 
-      <label>Carpeta .minecraft:</label>
-      <div style="display:flex; gap:10px;">
-      <input type="text" id="mc-folder" style="flex:1;" readonly>
+      <div id="config-mc-folder-row-old">
+        <label>Carpeta .minecraft:</label>
+        <div style="display:flex; gap:10px;">
+        <input type="text" id="mc-folder-old" style="flex:1;" readonly>
 
-        <button id="browse-folder" class="config-btn"> Buscar</button>
+          <button id="browse-folder-old" class="config-btn"> Buscar</button>
+        </div>
       </div>
 
       <h2>Créditos</h2>
@@ -519,16 +2314,69 @@
         Me pueden seguir en Instagram buscandome como @eliseo.elraro</p>
 
       <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:10px;">
-        <button id="save-config" class="config-btn green"> Guardar</button>
-        <button id="close-config" class="config-btn gray"> Cerrar</button>
+        <button id="save-config-old" class="config-btn green"> Guardar</button>
+        <button id="close-config-old" class="config-btn gray"> Cerrar</button>
+      </div>
       </div>
     </div>
   </div>
 <!-- Sección de eventos -->
+<div id="event-password-modal" role="dialog" aria-modal="true" aria-labelledby="event-password-title">
+  <div class="event-password-content">
+    <h2 id="event-password-title">Evento privado</h2>
+    <p>Ingresa la contrasena para abrir <strong id="event-password-name">este evento</strong>. Solo tendras que hacerlo una vez en esta computadora.</p>
+    <input id="event-password-input" type="password" autocomplete="off" placeholder="Contrasena del evento">
+    <div id="event-password-error">Contrasena incorrecta.</div>
+    <div class="event-password-actions">
+      <button id="event-password-cancel" class="config-btn gray" type="button">Cancelar</button>
+      <button id="event-password-submit" class="config-btn green" type="button">Desbloquear</button>
+    </div>
+  </div>
+</div>
+
+<div id="admin-chat-modal">
+  <div class="admin-chat-content">
+    <div id="admin-chat-password-panel" class="admin-chat-panel active">
+      <h2>Chat Admin</h2>
+      <p>Ingresa la contrasena temporal para abrir el panel de sala.</p>
+      <input id="admin-chat-password" class="admin-chat-field" type="password" autocomplete="off" placeholder="Contrasena temporal">
+      <div id="admin-chat-password-status" class="admin-chat-message system" style="display:none;"></div>
+      <div class="admin-chat-actions">
+        <button id="admin-chat-unlock" class="config-btn green">Entrar</button>
+        <button id="admin-chat-close-password" class="config-btn gray">Cerrar</button>
+      </div>
+    </div>
+
+    <div id="admin-chat-room-panel" class="admin-chat-panel">
+      <h2>Chat Admin</h2>
+      <div class="admin-chat-actions">
+        <button id="admin-chat-create" class="config-btn green">Crear sala</button>
+        <button id="admin-chat-disconnect" class="config-btn gray">Cerrar sala</button>
+      </div>
+      <div id="admin-chat-name" class="admin-chat-message system"></div>
+      <label>ID de sala</label>
+      <div class="admin-chat-row">
+        <input id="admin-chat-room-input" class="admin-chat-field" type="text" autocomplete="off" placeholder="Pega aqui el ID para unirte">
+        <button id="admin-chat-join" class="config-btn green">Unirse</button>
+      </div>
+      <div id="admin-chat-room-id"></div>
+      <div id="admin-chat-log" class="admin-chat-log"></div>
+      <div class="admin-chat-row">
+        <input id="admin-chat-message" class="admin-chat-field" type="text" autocomplete="off" placeholder="Mensaje">
+        <button id="admin-chat-send" class="config-btn green">Enviar</button>
+      </div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button id="admin-chat-close" class="config-btn gray">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="events-container" style="display:none;">
   <div class="events-header">
-    <img src="config-icon.svg" id="open-config" class="settings-icon">
-    <img src="news-icon.svg" id="open-news" class="settings-icon">
+    <img src="config-icon.svg" id="open-config-events" class="settings-icon">
+    <img src="news-icon.svg" id="open-news-events" class="settings-icon">
+    <img src="discord.svg" id="open-discord-events" class="settings-icon" alt="Discord">
   </div>
 
   <div class="events-body">
@@ -546,185 +2394,370 @@
 </div>
 
 <!-- 🔥 Sección de mods/Forge (fuera del events-container) -->
-<div id="mods-container" style="display:none;">
+<div id="mods-container" class="event-profile-screen" style="display:none;">
   <div class="sidebar">
     <h2>Cuentas</h2>
     <div class="account-list">
       <!-- Aquí se cargan las cuentas registradas -->
       <div class="add-account">+</div>
-      
     </div>
   </div>
 
-  <div class="main-panel">
-    <!-- Nombre del evento -->
-    <h2 id="mods-event-title">Nombre del evento</h2>
-<!-- Modal de cuentas SOLO para mods -->
-<div id="account-modal-mods">
-  <div class="modal-content">
-    <h3>Añadir cuenta</h3>
-    <label>Nombre:</label>
-    <input id="account-username-mods" type="text">
-    <label>Tipo:</label>
-    <select id="account-type-mods">
-      <option value="premium">Premium</option>
-      <option value="offline">Offline</option>
-    </select>
-    <button id="save-account-mods">Guardar</button>
-    <button id="cancel-account-mods">Cancelar</button>
-  </div>
-</div>
+  <div class="main-panel event-main-panel">
+    <img src="config-icon.svg" alt="Configuracion" class="settings-icon" id="open-config-mods">
+    <img src="skin-icon.svg" alt="Skin" class="settings-icon" id="open-skin-mods" style="opacity:0.3; pointer-events:none;">
+    <img src="news-icon.svg" alt="Noticias" class="settings-icon" id="open-news-mods">
+    <img src="discord.svg" alt="Discord" class="settings-icon" id="open-discord-mods">
 
+    <section class="event-overview">
+      <p id="event-profile-label" class="event-overview-kicker">Evento de Su-Ha</p>
+      <h2 id="mods-event-title">Nombre del evento</h2>
+      <p id="event-profile-description">Contenido exclusivo del evento.</p>
+      <div class="event-badges">
+        <span id="event-profile-status" class="event-badge">Disponible</span>
+        <span id="event-profile-forge" class="event-badge">Forge</span>
+      </div>
+    </section>
 
+    <!-- Modal de cuentas SOLO para mods -->
+    <div id="account-modal-mods">
+      <div class="modal-content">
+        <div id="account-choice-panel-mods" class="account-choice-panel active">
+          <h3>Añadir cuenta</h3>
+          <div class="account-choice-list">
+            <button id="login-microsoft-account-mods" class="account-choice-btn microsoft">
+              <img src="logomicro.svg" alt="">
+              <span>Iniciar sesion en Microsoft</span>
+            </button>
+            <button id="login-offline-account-mods" class="account-choice-btn offline">
+              <span>Iniciar sesion en offline</span>
+            </button>
+          </div>
+          <button id="cancel-account-choice-mods" class="config-btn gray">Cancelar</button>
+        </div>
+
+        <div id="account-offline-panel-mods" class="account-offline-panel">
+          <h3>Cuenta offline</h3>
+          <label>Username:</label>
+          <input id="account-username-mods" type="text" autocomplete="off">
+          <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;">
+            <button id="save-account-mods" class="config-btn green">Guardar</button>
+            <button id="cancel-account-mods" class="config-btn gray">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Botón para instalar mods -->
-    <div class="install-section">
-      <label>Mods del evento:</label>
-      <button id="install-mods" class="start-btn">Instalar Mods</button>
+    <div class="event-home-controls">
+      <div class="version-selector launch-card event-launch-card">
+        <div class="mini-version-current event-version-locked">
+          <span class="event-version-icon"><img id="event-profile-icon" alt=""></span>
+          <span class="mini-version-copy">
+            <strong id="event-profile-name">Nombre del evento</strong>
+            <span id="event-profile-subtitle">Evento no instalado</span>
+          </span>
+          <span id="event-lock-mark" class="event-lock-mark">&#128274;</span>
+        </div>
+        <div id="event-download-panel" class="event-download-panel">
+          <div class="event-download-copy"><span id="event-download-label">Preparando instalacion...</span><span id="event-download-stats"></span></div>
+          <div class="event-download-track"><div id="event-download-fill" class="event-download-fill indeterminate"></div></div>
+        </div>
+        <button id="event-action-btn" class="start-btn" type="button">Instalar</button>
+      </div>
     </div>
 
-    <!-- Botón para instalar Forge -->
-    <div class="install-section">
-      <label>Instalador Forge:</label>
-      <button id="install-forge" class="start-btn">Instalar Forge</button>
-    </div>
 
-    <!-- Botón para regresar -->
-    <button id="back-to-events" class="start-btn">Regresar a eventos</button>
+    <!-- Botón Jugar Evento (ahora dentro del main-panel, normal) -->
+    <div id="status-box-mods" class="event-status-log"></div>
+    <!-- Consola de estado en mods -->
+
   </div>
-  <div class="install-section">
-  <button id="play-btn" class="start-btn" disabled>Jugar Evento</button>
-</div>
 
+  <!-- Botón Regresar (misma posición que back-to-main) -->
+  <button id="back-to-events">Regresar</button>
 </div>
 
 <script>
+const launcherVideoManager = (() => {
+  const modalIds = [
+    "account-modal",
+    "account-modal-mods",
+    "config-modal",
+    "update-modal",
+    "close-launcher-modal",
+    "skin-modal",
+    "event-password-modal",
+    "admin-chat-modal"
+  ];
+  const videos = {
+    bg: () => document.getElementById("bg-video"),
+    transition: () => document.getElementById("transition-video"),
+    menu: () => document.getElementById("menu-video")
+  };
+  let activeVideo = "bg";
+  let activeVideoOptions = {};
+  let activeVideoFrozen = false;
+  let freezeTimer = null;
+
+  function isShown(element) {
+    return !!element && getComputedStyle(element).display !== "none" && element.style.visibility !== "hidden";
+  }
+
+  function isModalOpen() {
+    return modalIds.some(id => isShown(document.getElementById(id)));
+  }
+
+  function shouldPlay() {
+    return !document.hidden && document.hasFocus() && !isModalOpen();
+  }
+
+  function updateLowEffectsState() {
+    document.body.classList.toggle("low-effects", document.hidden || !document.hasFocus() || isModalOpen());
+  }
+
+  function ensureSource(video) {
+    if (!video || video.getAttribute("src")) return;
+    const src = video.dataset.src;
+    if (!src) return;
+    video.setAttribute("src", src);
+    video.load();
+  }
+
+  function clearFreezeTimer() {
+    if (!freezeTimer) return;
+    clearTimeout(freezeTimer);
+    freezeTimer = null;
+  }
+
+  function unload(video) {
+    if (!video) return;
+    clearFreezeTimer();
+    activeVideoFrozen = false;
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  }
+
+  function unloadExcept(name) {
+    Object.entries(videos).forEach(([key, getVideo]) => {
+      if (key !== name) unload(getVideo());
+    });
+  }
+
+  function play(name, options = {}) {
+    const video = videos[name]?.();
+    if (!video) return;
+    const freezeAfterMs = options.freezeAfterMs ?? (name === "menu" ? 4500 : 0);
+    clearFreezeTimer();
+    activeVideoFrozen = false;
+    activeVideo = name;
+    activeVideoOptions = { ...options, freezeAfterMs, restart: false };
+    if (!options.keepOthers) unloadExcept(name);
+    ensureSource(video);
+    video.muted = true;
+    video.loop = name !== "transition";
+    if (options.restart) video.currentTime = 0;
+    if (!options.force && !shouldPlay()) {
+      video.pause();
+      return;
+    }
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {});
+    }
+    if (freezeAfterMs > 0) {
+      freezeTimer = setTimeout(() => {
+        if (activeVideo === name && shouldPlay()) {
+          video.pause();
+          activeVideoFrozen = true;
+        }
+      }, freezeAfterMs);
+    }
+  }
+
+  function refresh() {
+    updateLowEffectsState();
+    const video = videos[activeVideo]?.();
+    if (!video) return;
+    if (activeVideoFrozen) {
+      if (!shouldPlay()) video.pause();
+      return;
+    }
+    if (shouldPlay()) {
+      play(activeVideo, activeVideoOptions);
+    } else {
+      video.pause();
+    }
+  }
+
+  document.addEventListener("visibilitychange", refresh);
+  window.addEventListener("blur", refresh);
+  window.addEventListener("focus", refresh);
+  window.addEventListener("DOMContentLoaded", () => {
+    updateLowEffectsState();
+    play("bg");
+    launcherVideoManager.load("transition");
+  });
+
+  return {
+    play,
+    load: (name) => ensureSource(videos[name]?.()),
+    refresh,
+    unload: (name) => unload(videos[name]?.()),
+    unloadExcept
+  };
+})();
+
+window.launcherVideoManager = launcherVideoManager;
+window.updateLauncherVideoPlayback = () => launcherVideoManager.refresh();
+
+const welcomeLoadingStartedAt = performance.now();
+const welcomeLoadingDuration = 5000;
+const welcomeStatusCadence = 520;
+let welcomeNextStatusAt = welcomeLoadingStartedAt + 450;
+let launcherStarting = false;
+let welcomeUpdateRequired = false;
+let welcomeChecksFinished = false;
+let welcomeUpdateCheckFinished = false;
+let welcomeStartTimer = null;
+
+const scheduleWelcomeCompletion = () => {
+  if (
+    launcherStarting ||
+    welcomeUpdateRequired ||
+    !welcomeChecksFinished ||
+    !welcomeUpdateCheckFinished
+  ) return;
+
+  window.clearTimeout(welcomeStartTimer);
+  const remaining = Math.max(0, welcomeLoadingDuration - (performance.now() - welcomeLoadingStartedAt));
+  welcomeStartTimer = window.setTimeout(startLauncher, remaining);
+};
+
+window.setWelcomeLoadingStatus = (message, progress = null) => {
+  const status = document.getElementById("startup-status-text");
+  const fill = document.getElementById("startup-progress-fill");
+  if (!status || !message || status.textContent === message) return;
+
+  const now = performance.now();
+  const showAt = Math.max(now, welcomeNextStatusAt);
+  welcomeNextStatusAt = showAt + welcomeStatusCadence;
+
+  window.setTimeout(() => {
+    if (launcherStarting || welcomeUpdateRequired) return;
+    status.classList.add("is-changing");
+    window.setTimeout(() => {
+      if (launcherStarting || welcomeUpdateRequired) return;
+      if (fill && Number.isFinite(Number(progress))) {
+        fill.style.width = `${Math.max(4, Math.min(100, Number(progress)))}%`;
+      }
+      status.textContent = message;
+      status.classList.remove("is-changing");
+    }, 150);
+  }, Math.max(0, showAt - now));
+};
+
+window.finishWelcomeLoading = () => {
+  welcomeChecksFinished = true;
+  window.setWelcomeLoadingStatus(
+    welcomeUpdateCheckFinished ? "Todo listo" : "Comprobando actualización...",
+    welcomeUpdateCheckFinished ? 100 : 97
+  );
+  scheduleWelcomeCompletion();
+};
+
+window.completeWelcomeUpdateCheck = () => {
+  welcomeUpdateCheckFinished = true;
+  if (welcomeChecksFinished && !welcomeUpdateRequired) {
+    window.setWelcomeLoadingStatus("Todo listo", 100);
+  }
+  scheduleWelcomeCompletion();
+};
+
+window.pauseWelcomeForUpdate = (message = "Actualización disponible") => {
+  if (launcherStarting) return;
+  window.clearTimeout(welcomeStartTimer);
+  welcomeUpdateCheckFinished = true;
+  welcomeUpdateRequired = true;
+  const status = document.getElementById("startup-status-text");
+  const fill = document.getElementById("startup-progress-fill");
+  if (status) {
+    status.classList.remove("is-changing");
+    status.textContent = message;
+  }
+  if (fill) fill.style.width = "100%";
+};
+
+window.resumeWelcomeAfterUpdate = () => {
+  if (!welcomeUpdateRequired || launcherStarting) return;
+  welcomeUpdateRequired = false;
+  const status = document.getElementById("startup-status-text");
+  if (status) status.textContent = welcomeChecksFinished ? "Todo listo" : "Finalizando preparación...";
+  scheduleWelcomeCompletion();
+};
+
 function startLauncher() {
+  if (
+    launcherStarting ||
+    welcomeUpdateRequired ||
+    !welcomeChecksFinished ||
+    !welcomeUpdateCheckFinished
+  ) return;
+  launcherStarting = true;
   const welcome = document.getElementById("welcome-screen");
   const bgVideo = document.getElementById("bg-video");
   const transitionVideo = document.getElementById("transition-video");
+  const menuVideo = document.getElementById("menu-video");
+  let transitionFinished = false;
 
-  // Pausar el video de fondo pero dejarlo visible
-  bgVideo.pause();
+  const showMainMenu = () => {
+    if (transitionFinished) return;
+    transitionFinished = true;
+    transitionVideo.classList.remove("active");
+    launcherVideoManager.unload("transition");
+    launcherVideoManager.unload("bg");
+
+    welcome.style.display = "none";
+    document.getElementById("main-container").style.display = "flex";
+    bgVideo.style.display = "none";
+    menuVideo.style.display = "block";
+    launcherVideoManager.play("menu", { restart: true });
+  };
+
+  transitionVideo.style.visibility = "hidden";
+  launcherVideoManager.load("transition");
 
   // Esperar a que el transitionVideo tenga datos listos
-  if (transitionVideo.readyState >= 2) {
+  const showTransition = () => {
+    if (transitionFinished) return;
     transitionVideo.classList.add("active");
-    welcome.classList.add("fade-out");
+    transitionVideo.style.visibility = "visible";
+    launcherVideoManager.play("transition", { restart: true, force: true, keepOthers: true });
+    requestAnimationFrame(() => welcome.classList.add("fade-out"));
+  };
+
+  if (transitionVideo.readyState >= 2) {
+    showTransition();
   } else {
-    transitionVideo.addEventListener("loadeddata", () => {
-      transitionVideo.classList.add("active");
-      welcome.classList.add("fade-out");
-    }, { once: true });
+    transitionVideo.addEventListener("loadeddata", showTransition, { once: true });
   }
 
   // Activar video de transición
-  setTimeout(() => {
-    const transitionVideo = document.getElementById("transition-video");
-    transitionVideo.classList.add("active");
-    transitionVideo.currentTime = 0;   //  empieza desde el inicio
-    transitionVideo.play();
-
-    // Ocultar hasta que tenga frames listos
-    transitionVideo.style.visibility = "hidden";
-    transitionVideo.addEventListener("canplaythrough", () => {
-      transitionVideo.style.visibility = "visible";
-    }, { once: true });
-  }, 500);
-
   // Cuando termina la transición, mostrar menú principal
-  document.getElementById("transition-video").onended = () => {
-    const transitionVideo = document.getElementById("transition-video");
-    transitionVideo.classList.remove("active");
+  transitionVideo.onended = showMainMenu;
+  transitionVideo.addEventListener("error", showMainMenu, { once: true });
+  window.setTimeout(showMainMenu, 9000);
 
-    welcome.style.display = "none";
-    document.getElementById("main-container").style.display = "flex";
-
-    const menuVideo = document.getElementById("menu-video");
-    menuVideo.style.display = "block";
-    menuVideo.play();
-  };
 }
 
-
-  // Cuando termina la transición, mostrar menú principal
-  document.getElementById("transition-video").onended = () => {
-    const transitionVideo = document.getElementById("transition-video");
-    transitionVideo.classList.remove("active");
-
-    welcome.style.display = "none";
-    document.getElementById("main-container").style.display = "flex";
-
-    const menuVideo = document.getElementById("menu-video");
-    menuVideo.style.display = "block";
-    menuVideo.play();
-  };
-
-
-
-  //  Lógica para abrir/cerrar el modal de configuración con animación
-  const configBtn = document.getElementById("open-config");
-  const configModal = document.getElementById("config-modal");
-  const closeConfig = document.getElementById("close-config");
-
-  configBtn.addEventListener("click", () => {
-    configModal.style.display = "flex";
-    setTimeout(() => configModal.classList.add("show"), 10);
-  });
-
-  closeConfig.addEventListener("click", () => {
-    configModal.classList.remove("show");
-    setTimeout(() => configModal.style.display = "none", 400);
-  });
-
-  //  Slider RAM
-  const ramSlider = document.getElementById("ram-slider");
-  const ramValue = document.getElementById("ram-value");
-  ramSlider.addEventListener("input", () => {
-    ramValue.textContent = ramSlider.value;
-  });
-
-  //  Buscar carpeta
-  document.getElementById("browse-folder").addEventListener("click", async () => {
-    if (window.electronAPI?.selectFolder) {
-      const folder = await window.electronAPI.selectFolder();
-      if (folder) document.getElementById("mc-folder").value = folder;
-    } else if (typeof ipcRenderer !== "undefined") {
-      const folder = await ipcRenderer.invoke("select-folder");
-      if (folder) document.getElementById("mc-folder").value = folder;
-    }
-  });
-
-  //  Guardar configuración
-  document.getElementById("save-config").addEventListener("click", () => {
-    const config = {
-      ram: ramSlider.value,
-      mcFolder: document.getElementById("mc-folder").value
-    };
-    if (typeof ipcRenderer !== "undefined") {
-      ipcRenderer.send("save-config", config);
-    }
-    alert("Configuración guardada ");
-  });
-// Noticias
-    const newsBtn = document.getElementById("open-news");
-    const newsModal = document.getElementById("news-modal");
-    const closeNews = document.getElementById("close-news");
-
-    newsBtn.addEventListener("click", () => {
-      newsModal.style.display = "flex";
-      setTimeout(() => newsModal.classList.add("show"), 10);
-    });
-
-    closeNews.addEventListener("click", () => {
-      newsModal.classList.remove("show");
-      setTimeout(() => newsModal.style.display = "none", 400);
-    });
+  // Configuraci�n y noticias se manejan en render.js
 
   </script>
 
   <!--  cargamos la lógica desde render.js -->
-   <script src="https://unpkg.com/skinview3d/bundles/skinview3d.bundle.js"></script>
+  <script src="./node_modules/skinview3d/bundles/skinview3d.bundle.js"></script>
+  <script src="./node_modules/peerjs/dist/peerjs.min.js"></script>
   <script src="./render.js"></script>
 </body>
 </html>

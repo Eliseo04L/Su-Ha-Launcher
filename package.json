@@ -1,12 +1,16 @@
 {
   "name": "suha-launcher",
-  "version": "0.8.95",
+  "version": "2.3.5",
   "description": "Launcher hecho por Su-Ha studios",
   "author": "Su-Ha Studios",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win"
+    "check": "node --check main.js && node --check preload.js && node --check render.js && node --check rpc.js && node --check rpc-bridge.js && node --check scripts/test-rpc-bridge.js",
+    "test:rpc-bridge": "node scripts/test-rpc-bridge.js",
+    "pack": "electron-builder --win --dir",
+    "dist": "electron-builder --win",
+    "release": "electron-builder --win --publish always"
   },
   "build": {
     "appId": "com.suha.launcher",
@@ -15,42 +19,47 @@
       "output": "dist"
     },
     "files": [
-      "**/*"
+      "**/*",
+      "!dist/**",
+      "!build/**",
+      "!logs/**",
+      "!*.log",
+      "!**/*.rar",
+      "!**/*.nsi"
     ],
     "win": {
       "target": "nsis",
-      "icon": "assets/icon.ico"
+      "icon": "icon.ico"
     },
     "nsis": {
       "oneClick": false,
-      "perMachine": true,
+      "perMachine": false,
+      "allowElevation": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Su-Ha Launcher",
       "runAfterFinish": true
     },
-"publish": [
-  {
-    "provider": "github",
-    "owner": "Eliseo04L",
-    "repo": "Su-Ha-Launcher",
-    "releaseType": "release"
-  }
-]
-
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Eliseo04L",
+        "repo": "Su-Ha-Launcher",
+        "releaseType": "release"
+      }
+    ]
   },
   "devDependencies": {
-    "electron": "^30.0.0",
-    "electron-builder": "^26.0.12"
+    "electron": "^43.2.0",
+    "electron-builder": "^26.15.3"
   },
   "dependencies": {
     "discord-rpc": "^4.0.1",
-    "electron-updater": "^6.6.2",
-    "follow-redirects": "^1.15.11",
-    "minecraft-auth": "^2.0.10",
+    "electron-updater": "^6.8.9",
+    "follow-redirects": "^1.16.0",
     "minecraft-launcher-core": "^3.18.2",
-    "prismarine-auth": "^2.7.0",
-    "uuid": "^8.3.2"
+    "peerjs": "^1.5.5",
+    "skinview3d": "^3.4.2"
   }
 }
